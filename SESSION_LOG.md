@@ -38,8 +38,8 @@ title scoring inside a real run.
   viral-blueprint's hooks.json). `scripts/collect.py` turns saved vidIQ channel listings or yt-dlp dumps
   into its input, reusing blueprint.py's parser. viral-blueprint step 2 now ranks candidates with it.
 
-## 2026-12-02 — shared skills moved to youtube-core-skills
+## 2026-12-02 — shared skills moved to a private shared-skills repo
 
-- blueprint.py, the hook scorer, yt-package and yt-viral (plus their tests) now come from the private
-  liosvee/youtube-core-skills repo via its sync.py. `.claude/shared-skills.json` records the synced
+- blueprint.py, the hook scorer, yt-package and yt-viral (plus their tests) now come from the owner's private
+  shared-skills repo via its sync.py. `.claude/shared-skills.json` records the synced
   files; `scripts/tests/test_shared_skills.py` fails if one is edited here. CLAUDE.md explains the flow.

@@ -1,6 +1,6 @@
 {
- "source": "liosvee/youtube-core-skills",
- "commit": "2609fa2",
+ "source": "private shared-skills repo",
+ "commit": "21fe9f2",
  "components": [
   "viral-blueprint-core",
   "hook-scorer",

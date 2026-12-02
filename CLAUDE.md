@@ -40,13 +40,12 @@ copy-checked script, title and metadata → then the normal pipeline below. Skip
 paid calls — or (b) the user explicitly says to skip it for this video. State the vidIQ credit
 estimate before collecting. A blueprint is structure, never copied words.
 
-## Shared skills (youtube-core-skills)
+## Shared skills
 
 Files listed in `.claude/shared-skills.json` (viral-blueprint's `blueprint.py` and `scripts/vendor/`,
-`yt-package`, `yt-viral`, and their tests) are synced from the private
-**liosvee/youtube-core-skills** repo. Do not edit them here — `scripts/tests/test_shared_skills.py`
-fails if you do. Make the fix in youtube-core-skills, push it, then run
-`python3 ../youtube-core-skills/sync.py .` here and commit. Channel-specific files
+`yt-package`, `yt-viral`, and their tests) are synced from the owner's private shared-skills repo.
+Do not edit them here — `scripts/tests/test_shared_skills.py` fails if you do. Make the fix in the
+shared-skills repo, push it, then run its `sync.py` on this repo and commit. Channel-specific files
 (viral-blueprint/SKILL.md, title / packaging skills) stay in this repo and are edited here.
 
 ## First session on a new machine

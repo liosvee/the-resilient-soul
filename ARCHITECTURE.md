@@ -233,5 +233,5 @@ Added evolution/ for scoped research snapshots, six-facet production briefs, art
 
 ## Shared files
 
-`.claude/shared-skills.json` lists the files synced from liosvee/youtube-core-skills (sha256 per
-file, source commit). `scripts/tests/test_shared_skills.py` fails on local edits to them.
+`.claude/shared-skills.json` lists the files synced from the private shared-skills repo (sha256
+per file, source commit). `scripts/tests/test_shared_skills.py` fails on local edits to them.
