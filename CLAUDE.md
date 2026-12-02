@@ -44,7 +44,8 @@ estimate before collecting. A blueprint is structure, never copied words.
 
 Files listed in `.claude/shared-skills.json` (viral-blueprint's `blueprint.py` and `scripts/vendor/`,
 `yt-package`, `yt-viral`, their tests, the `evolution/` learning workflow (not its `config.json`), the shared editing skills (branded-ad-edit,
-video-review-canvas, sound-design and others)) are synced from the owner's private shared-skills repo.
+video-review-canvas, sound-design, hook-splitter, reel-recut, video-qa and others), `tools/editor`,
+`tools/video-qa`, `scrub-check.sh` and `serve-review.py`) are synced from the owner's private shared-skills repo.
 Do not edit them here — `scripts/tests/test_shared_skills.py` fails if you do. Make the fix in the
 shared-skills repo, push it, then run its `sync.py` on this repo and commit. Channel-specific files
 (viral-blueprint/SKILL.md, title / packaging skills) stay in this repo and are edited here.

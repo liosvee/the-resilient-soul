@@ -13,4 +13,4 @@ for f in "$GEN"/video-canvas/v/*.mp4 "$GEN"/seedance25-style-ads/*.mp4 "$GEN"/se
   "$FFMPEG" -v error -y -i "$f" -vf "scale=1080:1920:flags=lanczos" -r 30 -g 30 -keyint_min 30 -sc_threshold 0 \
     -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -an -movflags +faststart "$OUT/$n.mp4"
 done
-ls "$OUT" | wc -l
+find "$OUT" -mindepth 1 -maxdepth 1 ! -name '.*' | wc -l

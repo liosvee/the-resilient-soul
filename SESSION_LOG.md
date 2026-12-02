@@ -48,3 +48,12 @@ title scoring inside a real run.
 
 - `evolution/` (except config.json) and 9 editing skills identical across the editor packs are now listed in
   `.claude/shared-skills.json`; content unchanged. Edit them in the shared-skills repo, then re-sync.
+
+## 2026-12-02 — editing skills and tools reconciled across packs
+
+- hook-splitter, hook-variations, reel-recut, recap-video, edl-tighten, capcut-export, arcads-video-edit,
+  ai-audio-sound-design, the video-qa skill, `tools/editor`, `tools/video-qa`, `scrub-check.sh` and
+  `serve-review.py` had drifted between packs; one reconciled version now comes from the shared-skills repo.
+  It carries lint-only cleanups (f-strings, types, eslint via `npm run lint`) and two off-by-default
+  features: CJK caption line-breaking in reel-recut and an optional video-qa **frames** layer.
+- Cost: the frames layer calls the paid TypeSafe API only when `TYPESAFE_API_KEY` is set; otherwise skipped.

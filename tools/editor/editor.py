@@ -2,7 +2,6 @@
 """Local project state and footage library. Run with --help for commands."""
 import argparse
 import json
-from pathlib import Path
 import subprocess
 import sys
 

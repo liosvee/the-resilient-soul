@@ -35,7 +35,7 @@ def write_json(path, data):
 def run(cmd):
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode:
-        raise CutError("Command failed: {}\n{}".format(cmd[0], result.stderr[-5000:]))
+        raise CutError(f"Command failed: {cmd[0]}\n{result.stderr[-5000:]}")
     return result
 
 
@@ -43,7 +43,7 @@ def binary(name, alternate):
     value = os.environ.get(name) or os.environ.get(alternate) or name.lower()
     found = shutil.which(value)
     if not found:
-        raise CutError("{} executable not found: {}".format(name, value))
+        raise CutError(f"{name} executable not found: {value}")
     return found
 
 
@@ -54,16 +54,16 @@ def probe(ffprobe, path):
 
 def number(value, label):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise CutError("{} must be a finite number".format(label))
+        raise CutError(f"{label} must be a finite number")
     return float(value)
 
 
 def interval(value, label, duration):
     if not isinstance(value, (list, tuple)) or len(value) != 2:
-        raise CutError("{} must contain [start, end]".format(label))
+        raise CutError(f"{label} must contain [start, end]")
     a, b = (number(value[i], label) for i in range(2))
     if not 0 <= a < b <= duration + 1e-6:
-        raise CutError("{} [{}, {}] is outside source duration {:.6f}, or empty".format(label, a, b, duration))
+        raise CutError(f"{label} [{a}, {b}] is outside source duration {duration:.6f}, or empty")
     return a, min(b, duration)
 
 
@@ -74,15 +74,15 @@ def load_inputs(lines_path, transcript_path, duration):
     clean = []
     for i, line in enumerate(lines):
         if not isinstance(line, dict):
-            raise CutError("Line {} must be an object".format(i))
-        a, b = interval([line.get("in"), line.get("out")], "Line {}".format(i), duration)
+            raise CutError(f"Line {i} must be an object")
+        a, b = interval([line.get("in"), line.get("out")], f"Line {i}", duration)
         if "raw" in line and not isinstance(line["raw"], bool):
-            raise CutError("Line {} raw must be true or false".format(i))
+            raise CutError(f"Line {i} raw must be true or false")
         veto = line.get("veto", [])
         if not isinstance(veto, list):
-            raise CutError("Line {} veto must be a list".format(i))
-        veto = [interval(v, "Line {} veto".format(i), duration) for v in veto]
-        clean.append(dict(line, id=str(line.get("id", "line-{:03d}".format(i + 1))),
+            raise CutError(f"Line {i} veto must be a list")
+        veto = [interval(v, f"Line {i} veto", duration) for v in veto]
+        clean.append(dict(line, id=str(line.get("id", f"line-{i + 1:03d}")),
                           line_index=i, **{"in": a, "out": b, "veto": veto}))
     ids = [line["id"] for line in clean]
     if any(not identity.strip() for identity in ids) or len(set(ids)) != len(ids):
@@ -94,13 +94,13 @@ def load_inputs(lines_path, transcript_path, duration):
     cleaned_words, input_warnings = [], []
     for i, word in enumerate(words):
         if not isinstance(word, dict):
-            raise CutError("Word {} must be an object".format(i))
+            raise CutError(f"Word {i} must be an object")
         a, b = number(word.get("start"), "Word start"), number(word.get("end"), "Word end")
         if not 0 <= a <= b <= duration + 1e-6:
-            raise CutError("Word {} timestamps are outside source or reversed".format(i))
+            raise CutError(f"Word {i} timestamps are outside source or reversed")
         text = word.get("word", word.get("text"))
         if not isinstance(text, str):
-            raise CutError("Word {} needs string word/text".format(i))
+            raise CutError(f"Word {i} needs string word/text")
         if not text.strip():
             input_warnings.append({"kind": "empty_transcript_token", "source_word_index": i,
                                    "src_start": a, "src_end": b,
@@ -113,7 +113,7 @@ def load_inputs(lines_path, transcript_path, duration):
 def find_pauses(ffmpeg, source, noise, minpause, duration, log_path):
     result = run([ffmpeg, "-nostdin", "-hide_banner", "-i", str(source),
                   "-map", "0:a:0", "-vn", "-af",
-                  "silencedetect=noise={}dB:d={}".format(noise, minpause), "-f", "null", "-"])
+                  f"silencedetect=noise={noise}dB:d={minpause}", "-f", "null", "-"])
     log_path.write_text(result.stderr)
     pauses, pending = [], None
     for match in re.finditer(r"silence_(start|end):\s*([-+0-9.eE]+)", result.stderr):
@@ -244,14 +244,14 @@ def verify_cfr(ffprobe, source, video, fps):
     from fractions import Fraction
     for key in ("r_frame_rate", "avg_frame_rate"):
         if Fraction(video.get(key, "0/1")) != fps:
-            raise CutError("Source must be a normalized CFR mezzanine at {} fps; {} is {}".format(fps, key, video.get(key)))
+            raise CutError(f"Source must be a normalized CFR mezzanine at {fps} fps; {key} is {video.get(key)}")
     # Packet timestamps are cheap to read, and unlike avg_frame_rate alone they
     # detect variable cadence. Sort for B-frames, then require a uniform grid.
     result = run([ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries",
                   "packet=pts_time", "-of", "csv=p=0", str(source)])
     times = sorted(float(line.split(",")[0]) for line in result.stdout.splitlines() if line.strip())
     if len(times) < 2 or any(abs(b - a - 1 / fps) > 2e-5 for a, b in zip(times, times[1:])):
-        raise CutError("Source has variable or missing video timestamps; prepare a CFR mezzanine at {} fps first".format(fps))
+        raise CutError(f"Source has variable or missing video timestamps; prepare a CFR mezzanine at {fps} fps first")
 
 
 def render(ffmpeg, ffprobe, source, outfile, work, spans, fps, sample_rate, crf, preset):
@@ -263,18 +263,17 @@ def render(ffmpeg, ffprobe, source, outfile, work, spans, fps, sample_rate, crf,
         count = span["src_out_f"] - span["src_in_f"]
         samples = count * samples_per_frame
         inputs += ["-ss", "{:.9f}".format(span["src_in_f"] / fps),
-                   "-t", "{:.9f}".format(count / fps + .4), "-i", str(source)]
+                   "-t", f"{count / fps + .4:.9f}", "-i", str(source)]
         # Accurate input seeking on the verified CFR mezzanine avoids rescanning
         # the entire source per span. Normalize BEFORE exact frame/sample trims.
-        parts.append("[{}:v:0]setpts=PTS-STARTPTS,fps=fps={}:start_time=0,trim=end_frame={},setpts=PTS-STARTPTS[v{}]".format(i, fps, count, i))
+        parts.append(f"[{i}:v:0]setpts=PTS-STARTPTS,fps=fps={fps}:start_time=0,trim=end_frame={count},setpts=PTS-STARTPTS[v{i}]")
         fade = min(round(sample_rate * .003), samples)
-        parts.append("[{}:a:0]asetpts=PTS-STARTPTS,aresample={}:first_pts=0,atrim=end_sample={},asetpts=PTS-STARTPTS,afade=t=in:ss=0:ns={},afade=t=out:ss={}:ns={}[a{}]".format(
-            i, sample_rate, samples, fade, max(0, samples - fade), fade, i))
-    parts.append("".join("[v{}][a{}]".format(i, i) for i in range(len(spans))) +
-                 "concat=n={}:v=1:a=1[v][joined]".format(len(spans)))
+        parts.append(f"[{i}:a:0]asetpts=PTS-STARTPTS,aresample={sample_rate}:first_pts=0,atrim=end_sample={samples},asetpts=PTS-STARTPTS,afade=t=in:ss=0:ns={fade},afade=t=out:ss={max(0, samples - fade)}:ns={fade}[a{i}]")
+    parts.append("".join(f"[v{i}][a{i}]" for i in range(len(spans))) +
+                 f"concat=n={len(spans)}:v=1:a=1[v][joined]")
     # PCM is the sample-count authority; AAC carries encoder padding even when
     # its MP4 presentation duration is exact.
-    parts.append("[joined]atrim=end_sample={},asplit=2[a][pcm]".format(total_samples))
+    parts.append(f"[joined]atrim=end_sample={total_samples},asplit=2[a][pcm]")
     graph = work / "filter.txt"
     graph.write_text(";\n".join(parts) + "\n")
     pcm = work / "dialogue.wav"
@@ -290,7 +289,7 @@ def render(ffmpeg, ffprobe, source, outfile, work, spans, fps, sample_rate, crf,
     import wave
     with wave.open(str(pcm), "rb") as wav:
         if wav.getnframes() != total_samples or wav.getframerate() != sample_rate:
-            raise CutError("PCM sample count mismatch: expected {}, got {}. Inspect short source streams.".format(total_samples, wav.getnframes()))
+            raise CutError(f"PCM sample count mismatch: expected {total_samples}, got {wav.getnframes()}. Inspect short source streams.")
     meta = probe(ffprobe, outfile)
     video = next(s for s in meta["streams"] if s["codec_type"] == "video")
     audio = next(s for s in meta["streams"] if s["codec_type"] == "audio")
@@ -334,9 +333,9 @@ def main():
     source, lines_path, transcript_path = paths
     for path in paths:
         if not path.is_file():
-            raise CutError("Input file does not exist: {}".format(path))
+            raise CutError(f"Input file does not exist: {path}")
     work = project / "_cut_work" / args.version
-    outfile = project / "base-cut-{}.mp4".format(args.version)
+    outfile = project / f"base-cut-{args.version}.mp4"
     if work.exists() or outfile.exists():
         raise CutError("Version/output already exists; choose a new --version. Nothing overwritten.")
     ffmpeg, ffprobe = binary("FFMPEG", "FFMPEG_PATH"), binary("FFPROBE", "FFPROBE_PATH")
@@ -387,20 +386,20 @@ def main():
     write_json(work / "quantization-notes.json", notes)
     report = ["{}: source [{:.4f}, {:.4f}] -> output [{:.4f}, {:.4f}]".format(
         s["id"], s["src_in"], s["src_out"], s["out_in"], s["out_out"]) for s in spans]
-    report.append("{} spans; {} frames; {:.6f}s; {} alignment warnings".format(len(spans), total_frames, total_frames / args.fps, len(warnings)))
+    report.append(f"{len(spans)} spans; {total_frames} frames; {total_frames / args.fps:.6f}s; {len(warnings)} alignment warnings")
     (work / "cut-report.txt").write_text("\n".join(report) + "\n")
     print(report[-1], flush=True)
-    print("Artifacts: {}".format(work), flush=True)
+    print(f"Artifacts: {work}", flush=True)
     if args.no_render:
         print("Plan only. This version is reserved; use a new version to render.")
         return
     render(ffmpeg, ffprobe, source, outfile, work, spans, args.fps, args.sample_rate, args.crf, args.preset)
-    print("Verified: {}".format(outfile))
+    print(f"Verified: {outfile}")
 
 
 if __name__ == "__main__":
     try:
         main()
     except (CutError, OSError, ValueError, KeyError) as error:
-        print("ERROR: {}".format(error), file=sys.stderr)
+        print(f"ERROR: {error}", file=sys.stderr)
         sys.exit(1)

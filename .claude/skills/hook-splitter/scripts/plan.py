@@ -62,7 +62,7 @@ def db(t):
     return -120.0 if i < 0 or i >= len(env) else float(env[i])
 
 _g = []
-for (a0, a1), (b0, b1) in zip(VAD, VAD[1:]):
+for (_a0, a1), (b0, _b1) in zip(VAD, VAD[1:]):
     if any(a1 < vb and b0 > va for va, vb in VIDEO): continue
     t = a1
     while t < b0 - HOP:
@@ -220,7 +220,7 @@ def plan_hook(h):
     # outward also means a flub loses a hair more rather than a hair less.
     gkills = [(dn(ka), up(kb)) for ka, kb in kills]
     segs = [(a, b) for a, b in sub(snapped, gkills) if b - a > 0.03]
-    for (a1, b1), (a2, _) in zip(segs, segs[1:]):
+    for (_a1, b1), (a2, _) in zip(segs, segs[1:]):
         assert b1 <= a2 + 1e-9, f"H{hid}: overlapping segments {b1} > {a2}"
     for ka, kb in kills:
         for a, b in segs:

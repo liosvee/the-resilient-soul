@@ -27,20 +27,6 @@ interface PlacementItem {
   text?: string;
 }
 
-interface EdlWindow {
-  id?: string;
-  raw_start: number;
-  raw_end: number;
-  master_start: number;
-  master_end: number;
-  origin?: "silence" | "manual";
-}
-
-interface EdlFile {
-  fps?: number;
-  windows: EdlWindow[];
-}
-
 const KIND_MAP: Record<string, ManifestEvent["kind"]> = {
   sfx: "sfx",
   media: "broll",
@@ -93,7 +79,7 @@ export function buildHyperframesManifest(input: HyperframesAdapterInput): EditMa
       id: z.string().optional(), raw_start: z.number().nonnegative(), raw_end: z.number().nonnegative(),
       master_start: z.number().nonnegative(), master_end: z.number().nonnegative(),
       origin: z.enum(["silence", "manual"]).optional(),
-    }).refine((w) => w.raw_end > w.raw_start && w.master_end > w.master_start, "EDL windows must have positive source and output durations")) }).parse(JSON.parse(readFileSync(input.edlPath, "utf8"))) as EdlFile;
+    }).refine((w) => w.raw_end > w.raw_start && w.master_end > w.master_start, "EDL windows must have positive source and output durations")) }).parse(JSON.parse(readFileSync(input.edlPath, "utf8")));
     edlFps = edl.fps;
     const wins = edl.windows ?? [];
     if (wins.length) {
@@ -152,5 +138,5 @@ export function buildHyperframesManifest(input: HyperframesAdapterInput): EditMa
     intentional: input.intentional ?? {},
     words: input.wordsPath ? readWords(input.wordsPath) : undefined,
     sourceWords: input.sourceWordsPath ? readWords(input.sourceWordsPath) : undefined,
-  }) as EditManifest;
+  });
 }

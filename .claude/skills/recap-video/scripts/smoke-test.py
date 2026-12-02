@@ -24,7 +24,7 @@ def command(args, success=True):
     if success and result.returncode:
         raise AssertionError(result.stderr + result.stdout)
     if not success and result.returncode == 0:
-        raise AssertionError("Expected failure: {}".format(args))
+        raise AssertionError(f"Expected failure: {args}")
     return result
 
 
@@ -34,7 +34,7 @@ def write(path, value):
 
 def frame(path, index):
     return subprocess.check_output([FF, "-nostdin", "-v", "error", "-i", str(path),
-        "-vf", "select=eq(n\\,{})".format(index), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+        "-vf", f"select=eq(n\\,{index})", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
 
 
 def main():
@@ -61,7 +61,7 @@ def main():
             source = project / "source.mov"
             command([FF, "-nostdin", "-v", "error", "-n", "-f", "lavfi", "-i",
                      "testsrc2=size=96x96:rate=30:duration=4", "-f", "lavfi", "-i",
-                     "aevalsrc=if(between(t\\,1.2\\,1.6)\\,0\\,0.3*sin(2*PI*440*t)):s={}:d=4".format(rate),
+                     f"aevalsrc=if(between(t\\,1.2\\,1.6)\\,0\\,0.3*sin(2*PI*440*t)):s={rate}:d=4",
                      "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
                      "-c:a", "pcm_s16le", "-video_track_timescale", "30000", str(source)])
             write(project / "edl-lines.json", lines)

@@ -10,7 +10,7 @@ For every segment this measures liveness inside that segment's own crop rect, th
 offset that maximises moving frames, subject to staying in bounds and to screen time running
 FORWARD across the segments that share a take (a rewind is visible; a jump forward is not).
 """
-import subprocess, numpy as np, json, os, sys
+import subprocess, numpy as np, json, os
 import shutil
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -323,7 +323,7 @@ def build_draft():
     # per-card opaque clips
     if cards:
         script.append_track(TrackSpec(TrackType.video, "cards"))
-        for name, s, e, f in cards:
+        for _name, s, e, f in cards:
             script.add_segment(vseg(f, s, e - s), "cards")
 
     # single alpha fx overlay

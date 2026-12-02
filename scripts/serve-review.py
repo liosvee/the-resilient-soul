@@ -42,7 +42,7 @@ class ReviewHandler(SimpleHTTPRequestHandler):
         try:
             stat = os.fstat(source.fileno())
             size = stat.st_size
-            etag = '"{:x}-{:x}"'.format(stat.st_mtime_ns, size)
+            etag = f'"{stat.st_mtime_ns:x}-{size:x}"'
             requested_range = self.headers.get("Range") if self.command == "GET" else None
             if_range = self.headers.get("If-Range")
             if requested_range and if_range and not self.range_matches(if_range, etag, stat.st_mtime):
@@ -52,7 +52,7 @@ class ReviewHandler(SimpleHTTPRequestHandler):
                 if selected is None:
                     source.close()
                     self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
-                    self.send_header("Content-Range", "bytes */{}".format(size))
+                    self.send_header("Content-Range", f"bytes */{size}")
                     self.send_header("Content-Length", "0")
                     self.send_header("Accept-Ranges", "bytes")
                     self.end_headers()
@@ -66,7 +66,7 @@ class ReviewHandler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache")
             if self.byte_range:
                 start, end = self.byte_range
-                self.send_header("Content-Range", "bytes {}-{}/{}".format(start, end, size))
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
                 self.send_header("Content-Length", str(end - start + 1))
                 source.seek(start)
             else:
@@ -133,8 +133,8 @@ def main():
         server = ThreadingHTTPServer(("127.0.0.1", args.port), partial(ReviewHandler, directory=str(directory)))
     except OSError as error:
         parser.error(str(error))
-    print("Review server: http://127.0.0.1:{}/".format(server.server_port), flush=True)
-    print("Serving {}. Ctrl-C stops the server.".format(directory), flush=True)
+    print(f"Review server: http://127.0.0.1:{server.server_port}/", flush=True)
+    print(f"Serving {directory}. Ctrl-C stops the server.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

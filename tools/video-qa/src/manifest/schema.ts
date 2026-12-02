@@ -82,8 +82,8 @@ export const editManifestSchema = z.object({
 /** Load + validate a normalized manifest; resolves video/source paths relative
  *  to the manifest file's directory. */
 export function loadManifest(path: string): EditManifest {
-  const raw = JSON.parse(readFileSync(path, "utf8"));
-  const parsed = editManifestSchema.parse(raw) as EditManifest;
+  const raw: unknown = JSON.parse(readFileSync(path, "utf8"));
+  const parsed = editManifestSchema.parse(raw);
   const base = dirname(resolve(path));
   const abs = (p: string) => (isAbsolute(p) ? p : resolve(base, p));
   parsed.video = abs(parsed.video);

@@ -14,7 +14,7 @@ Reports per hook:
   loudness     integrated LUFS vs the body's         -> a step at the seam
 and then says, per hook, what the build will have to do about it.
 """
-import argparse, json, os, re, struct, subprocess, sys
+import argparse, json, os, struct, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
 FF = os.environ.get("FFMPEG_PATH", "/opt/homebrew/bin/ffmpeg")

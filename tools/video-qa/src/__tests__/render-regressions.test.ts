@@ -10,7 +10,7 @@ import { runTechnicalLayer } from "../layer1-technical";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 async function decodedFrames(video: string): Promise<number> {
   const r = await runCapture(ffprobeBin(), ["-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames", "-of", "json", video]);
-  return Number(JSON.parse(r.stdout).streams[0].nb_read_frames);
+  return Number((JSON.parse(r.stdout) as { streams: { nb_read_frames: string }[] }).streams[0].nb_read_frames);
 }
 async function pcmSamples(path: string): Promise<number> {
   const bytes = await readFile(path);
@@ -61,7 +61,7 @@ it("renders rational FPS with cumulative sample rounding across batch boundaries
     assert.equal(await pcmSamples(join(dir, "work", "dialogue.wav")), Math.round(17 * 48000 * 1001 / 30000));
     const measured = await ffprobeJson(output);
     assert.equal(measured.streams.find((s) => s.codec_type === "video")!.r_frame_rate, "30000/1001");
-    const timeline = JSON.parse(await readFile(join(dir, "work", "timeline.json"), "utf8"));
-    assert.deepEqual(new Set(timeline.spans.map((s: { samples: number }) => s.samples)), new Set([1601, 1602]));
+    const timeline = JSON.parse(await readFile(join(dir, "work", "timeline.json"), "utf8")) as { spans: { samples: number }[] };
+    assert.deepEqual(new Set(timeline.spans.map((s) => s.samples)), new Set([1601, 1602]));
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

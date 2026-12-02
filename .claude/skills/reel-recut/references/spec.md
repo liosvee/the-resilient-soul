@@ -16,10 +16,13 @@ for a full working example.
 | `banner` (styling) | [string] | 1-2 pre-broken lines, uppercased automatically; auto-shrinks to fit width |
 | `banner_cy` | number | banner box vertical center (default 320, ~13-23% from top) |
 | `captions` | [{start,end,text}] | times in ORIGINAL seconds; text is the cleaned phrase. <= ~6 words, <= 2 lines |
+| `captions[].lines` | [string] | optional pre-broken lines, drawn as given instead of wrapping `text` at spaces — use it for languages without spaces (Japanese/Chinese: break at phrase boundaries, e.g. BudouX). `text` may then be omitted; it defaults to the lines joined with no separator |
+| `captions[].phrases` | [string] | optional karaoke phrases (BudouX 文節 for Japanese), in order, spelling the caption (spaces/punctuation ignored). A phrase may cross a line break; both parts light together. Default: one phrase per line for `lines`, one per word for wrapped `text` |
 | `callouts` | [{start,end,text,cy,size,suppress_captions}] | accent box shown over `[start,end]` (original time). `cy` default 620; `suppress_captions` = caption indices to hide while it's up so words aren't doubled |
 | `silence_cut` | {enabled,noise_db,min_pause,edge} | remove pauses for the tight feel. defaults noise_db -30, min_pause 0.13, edge 0.035 (speech kept each side of a removed pause) |
 | `manual_cuts` | [[start,end]] | explicit removals in ORIGINAL seconds (stumbles, bad takes, VAD-planned cuts); merged with silence cuts |
 | `words` | path | optional word-timing JSON of the SOURCE (whisper.cpp `-ojf` output, OpenAI `verbose_json`, or a flat `[{text,start,end}]` array). When set, the QA manifest includes source words remapped onto the output timeline — the input seam checks need |
+| `alignment` | path | ElevenLabs character timestamps for the SOURCE audio: the text-to-speech `/with-timestamps` response (its `alignment` is used, else `normalized_alignment`) or a bare `{characters, character_start_times_seconds, character_end_times_seconds}`. Needed by `caption_highlight`. Captions are matched to it in order, ignoring spaces and punctuation, so a caption may drop the script's 。/、 |
 | `fps` | number or `"source"` | output frame rate (default 30). `"source"` probes the input — use it when handing a 60fps master to a client's editor |
 | `crf` / `preset` | number / string | x264 quality/speed (defaults 18 / veryfast) |
 | `qa_intentional` | object | free-form notes passed through to the QA manifest (things a checker should not flag) |
@@ -39,6 +42,14 @@ for a full working example.
 | `callout_size` | 66 | base px; a callout's own `size` field overrides |
 | `caption_stroke` | 11 | caption outline width, px |
 | `caption_cy` | 1560 | caption block vertical center (bottom third of 1920) |
+| `caption_fixed_size` | `false` | `true` = never shrink below `caption_size`; a line wider than the frame margin is drawn anyway and logged as a `WARN` |
+| `caption_max_chars` | `null` | per-line character cap for pre-broken `lines`. A longer line is hard-broken at the cap with kinsoku rules (never start a line with 、。！？ー or small kana, never end on an opening bracket), and a `WARN` naming the line is printed and stored as `warnings` on that caption's QA-manifest event. Fix such lines in the script; the break is a fallback |
+| `caption_max_lines` | 2 | lines per caption; more is a `WARN` when lines are pre-broken |
+| `caption_highlight` | `false` | karaoke: recolor the phrase being spoken (the outline is kept). Each phrase is lit from its first character's start time to its last character's end time in `alignment`; during a pause between phrases nothing is lit. The caption's font and line breaks never change while it moves. A caption that can't be matched is drawn unlit with a `WARN`; the QA manifest lists each caption's `phrases` with output start times. A character lasting over 4× the alignment's median (a pause the TTS folded into it) has its start clamped to 2 medians before its end, with a `note:` on stderr. |
+| `caption_highlight_color` | `null` | highlight color; `null` = `accent_color` |
+
+With none of the caption keys above set and no `lines`, captions behave exactly as before (wrap at
+spaces, shrink to fit, <= 2 lines).
 
 Capture these values off a reference reel when matching an existing style: sample the
 box color from a frame, identify the font, note the banner/caption positions as a
