@@ -43,3 +43,8 @@ title scoring inside a real run.
 - blueprint.py, the hook scorer, yt-package and yt-viral (plus their tests) now come from the owner's private
   shared-skills repo via its sync.py. `.claude/shared-skills.json` records the synced
   files; `scripts/tests/test_shared_skills.py` fails if one is edited here. CLAUDE.md explains the flow.
+
+## 2026-12-02 — learning workflow and editing skills now synced
+
+- `evolution/` (except config.json) and 9 editing skills identical across the editor packs are now listed in
+  `.claude/shared-skills.json`; content unchanged. Edit them in the shared-skills repo, then re-sync.
