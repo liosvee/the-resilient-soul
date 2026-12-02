@@ -19,7 +19,8 @@ saved `viral/` files instead of re-running it; the user can opt out for a single
 
 Eight steps: **search → select → check script → script blueprint → check title → title
 blueprint → metadata blueprint → improved video**. vidIQ does the research through its MCP
-server (`.mcp.json`); `scripts/blueprint.py` ranks, dissects and proves originality offline.
+server (`.mcp.json`); `scripts/blueprint.py` ranks, dissects and proves originality offline;
+`scripts/vendor/` scores hooks and lints title + thumbnail pairings offline (see its README).
 The production itself is the existing lane — this skill never renders on its own.
 
 **Blueprint means structure, not words.** Keep what made the video work — hook shape, pacing,
@@ -106,6 +107,19 @@ MASTER_CONTEXT.md, using the blueprint as a structural brief. Markdown: `## ` he
 chapters/sections and `[bracketed]` lines are visual or stage notes — the checker ignores both
 and compares only spoken text.
 
+- **Score the hook before writing the rest.** Draft FIVE opening lines for the hook window —
+  one per formula in `scripts/vendor/hooks.json` that fits the blueprint's hook shape — save
+  them one per line as `viral/hooks.txt`, then rank them:
+
+  ```bash
+  python3 <skill>/scripts/vendor/hookscore.py viral/hooks.txt
+  python3 <skill>/scripts/vendor/hookscore.py --json viral/hooks.txt > viral/hooks.json
+  ```
+
+  Open the script with the winner. Below 55 (WEAK) → rewrite using the `weakest` fix it prints
+  and re-score; don't proceed on a WEAK hook. Show the user the top two with scores. The scorer
+  separates bad hooks from real ones but barely ranks good ones against each other — treat a low
+  score as a reason to rewrite, never a high score as a promise.
 - Same job per beat (hook → promise → numbered payoffs → turn → close), your own topic angle,
   examples and claims you can stand behind. Beat count and pacing within ±15 % of the source.
 - Improve on it: answer the question the hook raises earlier, cut beats the watch analysis flags
@@ -134,6 +148,18 @@ python3 <skill>/scripts/blueprint.py check viral/blueprint.json --title "<chosen
 ```
 
 ERROR at ≥ 80 % similarity to the source title. The output lists which source patterns you kept.
+
+**Then lint the title and thumbnail as one pairing.** For each finalist, write the thumbnail
+text (≤ 3 words, saying what the title does *not*) and run:
+
+```bash
+python3 <skill>/scripts/vendor/title.py --title "<title>" --thumb "<THUMB TEXT>" --json
+```
+
+Fix every `duplicate` (thumbnail repeats a title word), `length`/`mobile` (the subject must
+survive the ~40-char mobile cut) and `vague` issue before the user picks. Present each finalist
+with its vidIQ score *and* its lint score; save both in `viral/titles.json`. vidIQ judges search
+appeal, the lint judges the click surface — a title needs to pass both.
 
 ## 7 · Description, hashtags and tags → improved versions
 
@@ -181,7 +207,8 @@ the QA report. Re-run `check` if the script or packaging changed after review no
 ## Hand-off record
 
 Keep in `<project>/viral/`: the saved vidIQ responses, `selection.json`, `blueprint.json/.md`,
-`check.json`, the chosen title's vidIQ score, and a short `NOTES.md` listing what was kept from
+`check.json`, `hooks.txt`/`hooks.json` (hook scores), `titles.json` (vidIQ + lint scores and
+thumbnail text), and a short `NOTES.md` listing what was kept from
 the blueprint and what was deliberately improved. These are media-side project files — never
 commit them to this repo. Generic lessons go through the learning workflow's sanitized knowledge.
 

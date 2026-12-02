@@ -43,6 +43,7 @@ every real edit without ever carrying the edit's private details.
   video-edit-pipeline/     # MASTER orchestrator — start here; routes to everything below
   viral-blueprint/         # vidIQ niche search → most-viewed picks → blueprint.py select|dissect|check
                            #   → original improved script, shot list and upload metadata
+                           #   + scripts/vendor/: hookscore.py (hook ranking), title.py (title+thumbnail lint)
   branded-ad-edit/         # raw talking head → branded motion-graphics ad (HyperFrames)
   reel-recut/              # spec-driven creator reel: banner, karaoke captions, callouts, silence cuts
   reel-style-clone/        # reference reel → STYLE-GUIDE.md + build directives

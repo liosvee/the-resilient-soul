@@ -16,3 +16,10 @@ integrated); keyword parser tested on a real vidIQ `keyword_research` response (
 
 **Not yet verified live:** ElevenLabs narration call, a full 10-minute render's speed, vidIQ
 title scoring inside a real run.
+
+## 2026-12-02 — viral-blueprint: hook scoring + title/thumbnail lint
+
+- Vendored `hookscore.py`, `hooks.json` and `title.py` (MIT, Jakeschincariol/youtube-agent-skill) into
+  `viral-blueprint/scripts/vendor/`. Step 4 now ranks five hook options before the script is written
+  (WEAK < 55 is rewritten); step 6 lints each finalist title with its thumbnail text next to the vidIQ score.
+- Offline tests: scripts/tests/test_viral_vendor.py.
