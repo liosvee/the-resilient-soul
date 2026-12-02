@@ -23,3 +23,10 @@ title scoring inside a real run.
   `viral-blueprint/scripts/vendor/`. Step 4 now ranks five hook options before the script is written
   (WEAK < 55 is rewritten); step 6 lints each finalist title with its thumbnail text next to the vidIQ score.
 - Offline tests: scripts/tests/test_viral_vendor.py.
+
+## 2026-12-02 — yt-package skill
+
+- New skill `yt-package` (title + thumbnail text as one pairing; `scripts/title.py` vendored MIT from
+  Jakeschincariol/youtube-agent-skill). viral-blueprint step 6 now calls it; the vendored copy under
+  viral-blueprint/scripts/vendor/ was removed so there is one title.py. Wired into this repo's title /
+  packaging steps (see the diff). English titles only.

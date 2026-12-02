@@ -20,7 +20,8 @@ saved `viral/` files instead of re-running it; the user can opt out for a single
 Eight steps: **search → select → check script → script blueprint → check title → title
 blueprint → metadata blueprint → improved video**. vidIQ does the research through its MCP
 server (`.mcp.json`); `scripts/blueprint.py` ranks, dissects and proves originality offline;
-`scripts/vendor/` scores hooks and lints title + thumbnail pairings offline (see its README).
+`scripts/vendor/hookscore.py` scores hooks offline; the **`yt-package`** skill lints title +
+thumbnail pairings.
 The production itself is the existing lane — this skill never renders on its own.
 
 **Blueprint means structure, not words.** Keep what made the video work — hook shape, pacing,
@@ -149,11 +150,11 @@ python3 <skill>/scripts/blueprint.py check viral/blueprint.json --title "<chosen
 
 ERROR at ≥ 80 % similarity to the source title. The output lists which source patterns you kept.
 
-**Then lint the title and thumbnail as one pairing.** For each finalist, write the thumbnail
+**Then lint the title and thumbnail as one pairing with `yt-package`.** For each finalist, write the thumbnail
 text (≤ 3 words, saying what the title does *not*) and run:
 
 ```bash
-python3 <skill>/scripts/vendor/title.py --title "<title>" --thumb "<THUMB TEXT>" --json
+python3 .claude/skills/yt-package/scripts/title.py --title "<title>" --thumb "<THUMB TEXT>" --json
 ```
 
 Fix every `duplicate` (thumbnail repeats a title word), `length`/`mobile` (the subject must

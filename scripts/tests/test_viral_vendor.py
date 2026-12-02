@@ -1,4 +1,4 @@
-"""Offline tests for the vendored hook scorer and title/thumbnail linter used by viral-blueprint."""
+"""Offline tests for viral-blueprint's hook scorer and the yt-package title/thumbnail linter."""
 import json
 from pathlib import Path
 import subprocess
@@ -8,10 +8,12 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 VENDOR = ROOT / ".claude/skills/viral-blueprint/scripts/vendor"
+YTPKG = ROOT / ".claude/skills/yt-package/scripts"
 
 
 def run(script, *args):
-    res = subprocess.run([sys.executable, str(VENDOR / script), *args],
+    base = YTPKG if script == "title.py" else VENDOR
+    res = subprocess.run([sys.executable, str(base / script), *args],
                          capture_output=True, text=True, timeout=30)
     return res.returncode, res.stdout
 
@@ -48,6 +50,17 @@ class TitleLintTest(unittest.TestCase):
         _, good = run("title.py", "--json", "--title", "7 Stoic Rules for When Someone Insults You",
                       "--thumb", "DON'T REACT")
         self.assertGreater(json.loads(good)[0]["score"], json.loads(bad)[0]["score"])
+
+
+
+class YtPackageSkillTest(unittest.TestCase):
+    def test_skill_is_wired(self):
+        skill = (ROOT / ".claude/skills/yt-package/SKILL.md").read_text()
+        self.assertIn("name: yt-package", skill)
+        self.assertTrue((YTPKG / "title.py").exists())
+        vb = (ROOT / ".claude/skills/viral-blueprint/SKILL.md").read_text()
+        self.assertIn(".claude/skills/yt-package/scripts/title.py", vb)
+        self.assertNotIn("scripts/vendor/title.py", vb)
 
 
 if __name__ == "__main__":
