@@ -45,6 +45,7 @@ every real edit without ever carrying the edit's private details.
                            #   → original improved script, shot list and upload metadata
                            #   + scripts/vendor/hookscore.py (hook ranking)
   yt-package/              # title + thumbnail text as one pairing: write, lint (scripts/title.py), brief
+  yt-viral/                # rank niche videos by multiple over own-channel median (collect.py → swipe.py)
   branded-ad-edit/         # raw talking head → branded motion-graphics ad (HyperFrames)
   reel-recut/              # spec-driven creator reel: banner, karaoke captions, callouts, silence cuts
   reel-style-clone/        # reference reel → STYLE-GUIDE.md + build directives

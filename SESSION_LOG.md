@@ -30,3 +30,17 @@ title scoring inside a real run.
   Jakeschincariol/youtube-agent-skill). viral-blueprint step 6 now calls it; the vendored copy under
   viral-blueprint/scripts/vendor/ was removed so there is one title.py. Wired into this repo's title /
   packaging steps (see the diff). English titles only.
+
+## 2026-12-02 — yt-viral skill
+
+- New skill `yt-viral`: ranks a niche's videos by multiple over each channel's own median and names the
+  title formula (`scripts/swipe.py`, vendored MIT from Jakeschincariol/youtube-agent-skill; reads
+  viral-blueprint's hooks.json). `scripts/collect.py` turns saved vidIQ channel listings or yt-dlp dumps
+  into its input, reusing blueprint.py's parser. viral-blueprint step 2 now ranks candidates with it.
+
+## 2026-12-02 — yt-package skill
+
+- New skill `yt-package` (title + thumbnail text as one pairing; `scripts/title.py` vendored MIT from
+  Jakeschincariol/youtube-agent-skill). viral-blueprint step 6 now calls it; the vendored copy under
+  viral-blueprint/scripts/vendor/ was removed so there is one title.py. Wired into this repo's title /
+  packaging steps (see the diff). English titles only.

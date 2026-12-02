@@ -9,10 +9,11 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 VENDOR = ROOT / ".claude/skills/viral-blueprint/scripts/vendor"
 YTPKG = ROOT / ".claude/skills/yt-package/scripts"
+YTVIRAL = ROOT / ".claude/skills/yt-viral/scripts"
 
 
 def run(script, *args):
-    base = YTPKG if script == "title.py" else VENDOR
+    base = YTPKG if script == "title.py" else YTVIRAL if script in ("swipe.py", "collect.py") else VENDOR
     res = subprocess.run([sys.executable, str(base / script), *args],
                          capture_output=True, text=True, timeout=30)
     return res.returncode, res.stdout
@@ -61,6 +62,34 @@ class YtPackageSkillTest(unittest.TestCase):
         vb = (ROOT / ".claude/skills/viral-blueprint/SKILL.md").read_text()
         self.assertIn(".claude/skills/yt-package/scripts/title.py", vb)
         self.assertNotIn("scripts/vendor/title.py", vb)
+
+
+
+class YtViralTest(unittest.TestCase):
+    def test_ranks_by_multiple_over_own_channel_median(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ch = Path(tmp) / "channels"; ch.mkdir()
+            big = [{"videoId": f"A{i:010d}", "title": t, "channelTitle": "Big", "viewCount": v, "duration": "PT9M"}
+                   for i, (t, v) in enumerate([("a", 2000000), ("b", 1900000), ("c", 2100000), ("d", 2050000)])]
+            big.append({"videoId": "A9999999999", "title": "short", "channelTitle": "Big",
+                        "viewCount": 9000000, "duration": "PT40S"})
+            (ch / "big.json").write_text(json.dumps({"videos": big}))
+            small = {"channel": "Small", "entries": [
+                {"id": f"B{i:010d}", "title": t, "view_count": v, "duration": 600} for i, (t, v) in
+                enumerate([("x", 5000), ("y", 4000), ("z", 6000), ("Why 9 out of 10 people quit", 80000)])]}
+            (ch / "small.json").write_text(json.dumps(small))
+            out = Path(tmp) / "collected.json"
+            code, _ = run("collect.py", str(ch / "big.json"), str(ch / "small.json"), "--format", "long", "-o", str(out))
+            self.assertEqual(code, 0)
+            rows = json.loads(out.read_text())
+            self.assertEqual(len(rows), 8)  # the Short is dropped
+            code, text = run("swipe.py", str(out), "--min", "2.0", "--json")
+        self.assertEqual(code, 0)
+        res = json.loads(text)["outliers"]
+        self.assertEqual(len(res), 1)  # 2M views at ~1x is channel size, not an outlier
+        self.assertEqual(res[0]["channel"], "Small")
+        self.assertGreater(res[0]["multiple"], 10)
+        self.assertEqual(res[0]["formula"], "The Statistic")
 
 
 if __name__ == "__main__":

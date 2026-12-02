@@ -21,7 +21,8 @@ Eight steps: **search → select → check script → script blueprint → check
 blueprint → metadata blueprint → improved video**. vidIQ does the research through its MCP
 server (`.mcp.json`); `scripts/blueprint.py` ranks, dissects and proves originality offline;
 `scripts/vendor/hookscore.py` scores hooks offline; the **`yt-package`** skill lints title +
-thumbnail pairings.
+thumbnail pairings; the **`yt-viral`** skill ranks candidates by multiple over their own
+channel's median.
 The production itself is the existing lane — this skill never renders on its own.
 
 **Blueprint means structure, not words.** Keep what made the video work — hook shape, pacing,
@@ -41,7 +42,8 @@ voice and verified quotes, tighter pacing, better-targeted keywords.
   and hard rules. Missing fields? Ask once and offer to save them there.
 - **Cost.** Every vidIQ call used here costs 5 credits (outliers, search, get_videos_by_ids,
   transcript, score_title); `video_watch` / `watch_shortform_content` cost more — check the tool
-  description. A typical run is ~12 calls ≈ 60 credits plus one watch job per pick. Tell the user
+  description. A typical run is ~12 calls ≈ 60 credits plus one watch job per pick, plus 5 per channel collected via vidIQ
+  for the `yt-viral` ranking (0 with yt-dlp). Tell the user
   the estimate before collecting, and check `vidiq_balance` first. Never auto-retry a charged call.
 
 ## 1 · Search the niche for viral videos
@@ -81,6 +83,21 @@ younger than 3 days (views not settled) and records without a view count. One pi
 default (`--per-channel`) so the blueprint is a pattern, not one creator's style. Narrow
 `--max-age-days` when comparing raw views — a 3-year-old video wins on age alone. The full cohort
 is saved, not just the winners. Show the user the top picks and let them choose (default: #1).
+
+**Then rank by multiple with `yt-viral`.** Raw views rank channel size. For the channels behind
+the top 5–8 candidates, collect their recent uploads (one file per channel in
+`viral/channels/`; vidIQ `vidiq_channel_videos popular=false` at 5 credits per channel, or free
+`yt-dlp --flat-playlist -J`) and run:
+
+```bash
+python3 .claude/skills/yt-viral/scripts/collect.py viral/channels/*.json --format <long|short> -o viral/collected.json
+python3 .claude/skills/yt-viral/scripts/swipe.py viral/collected.json --min 2.0 --json > viral/swipe.json
+```
+
+Show the user both lists. Prefer a pick with a high multiple (≥ 2×) **and** high views; a high
+multiple on a small channel is the best evidence for an idea, high views at ~1× is just channel
+size. Note the formula the outliers share — it feeds the hook (step 4) and title (step 6).
+Include the channel-collection credits in the run's estimate; reuse saved files on resume.
 
 ## 3 · Check the script
 
