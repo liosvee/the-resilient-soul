@@ -230,3 +230,8 @@ knowledge.
 ## 2026-11-01 — Evolving production learning
 
 Added evolution/ for scoped research snapshots, six-facet production briefs, artifact receipts, bounded Agent-Reach discovery and guarded Git synchronization. The master pipeline refreshes learning before each new video; active receipts are checked before configured edit/sound stages. Synthetic offline coverage lives in evolution/test_*.py and runs in GitHub Actions. Live providers and creative quality require a real production run.
+
+## Shared files
+
+`.claude/shared-skills.json` lists the files synced from liosvee/youtube-core-skills (sha256 per
+file, source commit). `scripts/tests/test_shared_skills.py` fails on local edits to them.
