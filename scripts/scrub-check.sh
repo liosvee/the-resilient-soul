@@ -12,7 +12,7 @@
 # there. Copy the .example to start. --staged scans the STAGED blobs, not the working tree.
 set -uo pipefail
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-cd "$ROOT"
+cd "$ROOT" || exit 1
 mode="${1:---staged}"
 if [ "${SCRUB_ALLOW:-0}" = "1" ]; then echo "scrub-check: bypassed (SCRUB_ALLOW=1)"; exit 0; fi
 SCANROOT="$ROOT"
@@ -50,7 +50,7 @@ done <<< "$files"
 PLACEHOLDER='(\.\.\.|…|<[^>]*>|your[-_ ]|xxx|example|placeholder|\$\{|\$[A-Z_]{3,}|=[[:space:]]*$)'
 scan() { # $1 label, $2 regex (ERE), $3 optional grep flags (e.g. -i)
   local label="$1" re="$2" flags="${3:-}" out
-  out="$(cd "$SCANROOT" && printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 grep -nIE $flags --binary-files=without-match -e "$re" -- 2>/dev/null | cut -c1-160)"
+  out="$(cd "$SCANROOT" && printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 grep -nIE ${flags:+"$flags"} --binary-files=without-match -e "$re" -- 2>/dev/null | cut -c1-160)"
   if [ "$label" = "SECRET        " ]; then
     out="$(printf '%s\n' "$out" | grep -vE "$PLACEHOLDER" || true)"
     # an all-letters "value" is a variable NAME being talked about, not a key (real keys carry digits/punctuation)
@@ -63,6 +63,7 @@ scan "SECRET        " '(sk-[A-Za-z0-9_-]{16,}|sk_(live|test)_[A-Za-z0-9]{8,}|xox
 scan "PRIVATE HOST  " '(\b100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b|\b192\.168\.[0-9]{1,3}\.[0-9]{1,3}\b|\b10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\b|smb://)'
 scan "PERSONAL PATH " '(/Volumes/[A-Za-z]|/Users/[A-Za-z._-]+/)'
 scan "EMAIL         " '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,63}([^A-Za-z0-9_-]|$)'
+# shellcheck disable=SC2016  # literal ${}<> are regex characters, not expansions
 scan "REVIEW SLUG   " '(https?://[A-Za-z0-9.-]+\.here\.now|(^|[^A-Za-z0-9._${}<>-])[A-Za-z0-9-]+\.here\.now)'
 scan "MONEY         " '\$[0-9]{1,3}(,[0-9]{3})*(\.[0-9]+)?[kK]?\b[^|]{0,40}(deal|fee|paid|brand|budget|per (video|reel|post))'
 if [ -f scripts/scrub-denylist.local.txt ]; then

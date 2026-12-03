@@ -16,7 +16,7 @@ A note pinned at or within ~0.4s of a hook's END is almost always "cut the trail
 air", i.e. tail_pad — not a request to lose a word. Check the envelope: if the speaker's last
 word is still sounding at the mark, the reviewer marked slightly early; end just after the word.
 """
-import json, os, re, subprocess, sys
+import json, os, subprocess, sys
 from _cfg import load, w
 
 cfg = load()

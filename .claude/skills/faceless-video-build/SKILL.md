@@ -100,8 +100,12 @@ differences in the QA notes.
 
 ```bash
 python3 tools/soul/soul.py chapters <p>/scenes.json --upload <p>/upload.json
-python3 tools/soul/soul.py thumbnail --image <p>/visuals/<best>.png --text "<≤5 words>" -o <p>/thumbnail.png
+python3 tools/soul/soul.py thumbnail --image <p>/visuals/<best>.png --text "<thumbnail-plan text>" -o <p>/thumbnail.png
 ```
+
+Use the exact text from `thumbnail-plan.md`. Before the upload, lint the final pairing once more
+(`python3 .claude/skills/yt-package/scripts/title.py --title "<upload.json title>" --thumb "<text>"`)
+and fix any `duplicate` or `length` issue.
 
 Optionally score/refine with `vidiq_score_thumbnail` / `vidiq_generate_thumbnail` (credits).
 `upload.json` = chosen title, description with chapters, tags, hashtags. Uploading is the

@@ -43,6 +43,9 @@ every real edit without ever carrying the edit's private details.
   video-edit-pipeline/     # MASTER orchestrator — start here; routes to everything below
   viral-blueprint/         # vidIQ niche search → most-viewed picks → blueprint.py select|dissect|check
                            #   → original improved script, shot list and upload metadata
+                           #   + scripts/vendor/hookscore.py (hook ranking)
+  yt-package/              # title + thumbnail text as one pairing: write, lint (scripts/title.py), brief
+  yt-viral/                # rank niche videos by multiple over own-channel median (collect.py → swipe.py)
   branded-ad-edit/         # raw talking head → branded motion-graphics ad (HyperFrames)
   reel-recut/              # spec-driven creator reel: banner, karaoke captions, callouts, silence cuts
   reel-style-clone/        # reference reel → STYLE-GUIDE.md + build directives
@@ -227,3 +230,8 @@ knowledge.
 ## 2026-11-01 — Evolving production learning
 
 Added evolution/ for scoped research snapshots, six-facet production briefs, artifact receipts, bounded Agent-Reach discovery and guarded Git synchronization. The master pipeline refreshes learning before each new video; active receipts are checked before configured edit/sound stages. Synthetic offline coverage lives in evolution/test_*.py and runs in GitHub Actions. Live providers and creative quality require a real production run.
+
+## Shared files
+
+`.claude/shared-skills.json` lists the files synced from the private shared-skills repo (sha256
+per file, source commit). `scripts/tests/test_shared_skills.py` fails on local edits to them.

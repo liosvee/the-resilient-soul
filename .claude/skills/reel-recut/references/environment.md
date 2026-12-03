@@ -28,6 +28,12 @@
   ~55 min before being killed). The script composites banner+captions+callouts into a
   single qtrle/argb `overlay.mov`, so the final render is just 2 inputs and finishes
   in seconds. Do not hand-build a 30-input filtergraph.
+- **Variable fonts and `drawtext` don't mix.** If text ever goes through ffmpeg `drawtext`
+  (a quick label, a debug burn-in, a build with libfreetype), `fontfile=` cannot choose a
+  weight. A variable TTF (`Family[wght].ttf`) renders its default instance, which is often
+  **Thin**, while libass and PIL (`set_variation_by_name`) pick the requested weight from the
+  same file. Point `drawtext` at a static weight file (e.g. `NotoSansCJKjp-Bold.otf` from
+  notofonts/noto-cjk for Japanese) and check the weight in a grabbed frame.
 - **Agent sandboxes can kill Node/ffmpeg** (SIGURG / odd exit codes like 144). If
   renders die inexplicably under a sandboxed shell, re-run with the sandbox disabled.
 

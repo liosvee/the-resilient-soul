@@ -29,7 +29,7 @@ print(f"source: {dur:.2f}s  video {video[0]['width']}x{video[0]['height']} @ {vi
       f"| {len(audio)} audio stream(s)")
 
 report = {"duration": dur, "streams": []}
-for n, s in enumerate(audio):
+for n, _s in enumerate(audio):
     wav = w(cfg, f"a{n}.wav")
     subprocess.run([FFMPEG, "-y", "-v", "error", "-i", src, "-map", f"0:a:{n}",
                     "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav], check=True)

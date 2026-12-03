@@ -15,7 +15,7 @@ import { mapSourceWordsToOutput } from "../transcribe";
 import { runTranscriptLayer } from "../layer2-transcript";
 import { validateStoryboard, runStoryboardQa, storyboardSchema } from "../storyboard";
 import { ffmpegBin, runCapture } from "../ffmpeg";
-import type { EditManifest, LayerResult } from "../types";
+import type { EditManifest, LayerResult, QaReport } from "../types";
 
 let dir: string;
 const pass = (): LayerResult => ({ status: "pass", issues: [] });
@@ -183,7 +183,7 @@ describe("QA coverage, caching and unavailable backends", () => {
       } };
       const a = await runQa({ ...base, instructions: "check headline", geminiFps: 5 });
       assert.equal(a.report.verdict, "PASS_WITH_WARNINGS");
-      assert.equal(JSON.parse(await readFile(join(base.outDir, "qa-report.json"), "utf8")).coverage.complete, false);
+      assert.equal((JSON.parse(await readFile(join(base.outDir, "qa-report.json"), "utf8")) as QaReport).coverage.complete, false);
       failTranscript = false;
       await runQa({ ...base, instructions: "check headline", geminiFps: 5 });
       assert.equal(transcriptCalls, 2, "a degraded result must be retried");

@@ -105,7 +105,7 @@ def db(t):
 
 # noise floor = 25th percentile of RMS levels inside the inter-segment gaps
 gapdb = []
-for (a0, a1), (b0, b1) in zip(VAD, VAD[1:]):
+for (_a0, a1), (b0, _b1) in zip(VAD, VAD[1:]):
     t = a1
     while t < b0 - STEP:
         gapdb.append(db(t)); t += STEP
@@ -155,7 +155,7 @@ cuts, joins = [], []
 head = max(0.0, keep[0][1][0] - HEAD_KEEP)
 if head > 0.02: cuts.append((0.0, head, "head dead air"))
 
-for (ia, (a0, a1)), (ib, (b0, b1)) in zip(keep, keep[1:]):
+for (ia, (_a0, a1)), (_ib, (b0, _b1)) in zip(keep, keep[1:]):
     lo = cut_lo(a1, b0); hi = cut_hi(b0, lo)
     if hi - lo <= TARGET_GAP + 0.005:
         joins.append(max(0.0, hi - lo)); continue

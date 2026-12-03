@@ -14,7 +14,6 @@ Ambience beds are placed per scene, cut with the picture like a real editor
 would, with short edge fades. Bleep tone is dry, gain-matched to local dialog.
 Final mix is loudness-matched to the source master.
 """
-import json
 import os
 import shutil
 import subprocess

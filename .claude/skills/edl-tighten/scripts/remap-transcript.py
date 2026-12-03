@@ -40,7 +40,6 @@ Exit code 0 on success; a summary is printed to stderr.
 
 import argparse
 import json
-import math
 import sys
 
 EPS = 1e-6
@@ -50,7 +49,7 @@ DROP = object()  # sentinel
 # ---------------------------------------------------------------- cut list ---
 
 def load_cut_file(path):
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         data = json.load(f)
     if isinstance(data, dict) and "cuts" in data:
         data = data["cuts"]
@@ -272,7 +271,7 @@ def main():
     if not args.transcript:
         ap.error("no transcript given (or use --query / --write-merged alone)")
 
-    with open(args.transcript, "r", encoding="utf-8") as f:
+    with open(args.transcript, encoding="utf-8") as f:
         transcript = json.load(f)
 
     stats = Stats()

@@ -78,7 +78,9 @@ chapters, missing CTA, over-long sentences and paragraphs with no visual note.
 Write alongside the script, because `evolution/learn.py apply` binds them:
 
 - `thumbnail-plan.md` — background image idea (one subject, strong contrast, room for text on
-  the left), ≤ 5 words of thumbnail text that complement (not repeat) the title, accent colour.
+  the left), the chosen title's `thumb` text from `titles.json` (≤ 3 words ideal, 5 max; never a
+  title word), accent colour — written as `yt-package`'s thumbnail brief. Re-lint if the text
+  changes: `python3 .claude/skills/yt-package/scripts/title.py --title "<title>" --thumb "<text>"`.
 - `packaging.md` — description (first 150 characters carry the primary keyword and the
   promise; `{{CHAPTERS}}` placeholder; channel links), 3–5 hashtags, tags ≤ 500 characters from
   the keyword shortlist. Mirror the final values into `upload.json`.

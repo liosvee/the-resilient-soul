@@ -9,7 +9,7 @@ relative filter times is both safe and cheap.
     python3 render.py [hooks.json] [id ...]      # ids optional, default all
 """
 import json, os, subprocess, sys
-from _cfg import load, w, FFMPEG, FFPROBE, probe_dur
+from _cfg import load, w, FFMPEG, probe_dur
 
 cfg = load()
 FPS = cfg.get("fps", 30)
@@ -32,8 +32,8 @@ for p in plans:
         fc = (f"[0:v]trim=start={rel[0][0]}:end={rel[0][1]},setpts=PTS-STARTPTS[vo];"
               f"[0:a]atrim=start={rel[0][0]}:end={rel[0][1]},asetpts=PTS-STARTPTS[ao]")
     else:
-        parts = ["[0:v]split=%d%s" % (n, "".join(f"[v{i}]" for i in range(n))),
-                 "[0:a]asplit=%d%s" % (n, "".join(f"[a{i}]" for i in range(n)))]
+        parts = [f"[0:v]split={n}" + "".join(f"[v{i}]" for i in range(n)),
+                 f"[0:a]asplit={n}" + "".join(f"[a{i}]" for i in range(n))]
         for i, (a, b) in enumerate(rel):
             parts.append(f"[v{i}]trim=start={a}:end={b},setpts=PTS-STARTPTS[cv{i}]")
             parts.append(f"[a{i}]atrim=start={a}:end={b},asetpts=PTS-STARTPTS[ca{i}]")

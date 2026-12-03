@@ -17,7 +17,8 @@ description: >
 [1] niche-keyword-research ─ vidIQ: what the niche searches → research/keywords.json
 [2] viral-blueprint + learning ─ vidIQ outliers for the primary keyword → viral/*,
         evolution begin → refresh → sync → brief.md
-[3] title-ideation ─ ≥ 3 keyword-led titles, vidIQ-scored ─▶ USER CHOOSES ◀─ (hard stop)
+[3] title-ideation ─ ≥ 3 keyword-led titles + thumbnail text, yt-package-linted,
+        vidIQ-scored ─▶ USER CHOOSES ◀─ (hard stop)
 [4] narration-script ─ script.md (verified quotes) → scenes.json, thumbnail-plan.md, packaging.md
         evolution apply → verify            ─▶ user OKs the script ◀─
 [5] faceless-video-build

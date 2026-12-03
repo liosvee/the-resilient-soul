@@ -35,7 +35,7 @@ environment variables.
 Usage:  python3 build_reel.py spec.json [--qa-manifest-only]
 See ../assets/spec.example.json for a complete example.
 """
-import json, os, sys, subprocess, re, shutil, urllib.request, math
+import json, os, sys, subprocess, re, shutil, urllib.request, math, unicodedata
 from pathlib import Path
 from cut_timeline import plan as plan_grid, render_base
 try:
@@ -70,7 +70,21 @@ DEFAULT_STYLE = {
     "callout_size":   66,          # a callout's own "size" field overrides this
     "caption_stroke": 11,          # caption outline width, px
     "caption_cy":     1560,        # caption block vertical center (bottom third)
+    # Off by default: captions wrap at spaces and shrink to fit (the original behaviour).
+    "caption_fixed_size": False,   # True = never shrink caption_size; re-break lines instead
+    "caption_max_chars":  None,    # per-line character cap (CJK); over-long lines are hard-broken
+    "caption_max_lines":  2,
+    # Karaoke highlight, off by default: the phrase being spoken is lit while the caption's
+    # layout stays fixed. Timed from the spec's "alignment" (ElevenLabs character timestamps).
+    "caption_highlight":       False,
+    "caption_highlight_color": None,    # None = accent_color
 }
+
+# Kinsoku: characters that may not start a line / may not end one. Used only by the
+# caption_max_chars hard-break fallback for a phrase that is longer than one line.
+KINSOKU_NO_START = set("、。，．・：；！？!?ー～…‥」』）］｝〕〉》】"
+                       "ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ")
+KINSOKU_NO_END = set("「『（［｛〔〈《【")
 
 def hex_rgba(h, a=255):
     h = h.lstrip("#")
@@ -80,6 +94,7 @@ STYLE = dict(DEFAULT_STYLE)
 ACCENT = hex_rgba(STYLE["accent_color"])
 TEXT   = hex_rgba(STYLE["text_color"])
 STROKE = hex_rgba(STYLE["stroke_color"])
+HL     = ACCENT
 
 
 def ensure_font(path):
@@ -152,18 +167,165 @@ def rounded_box(lines, f, cy, padx=34, pady=24, radius=22, lsp=6, shadow=True):
     draw_block(d, lines, f, W / 2, by0 + pady, lsp, TEXT)
     return img
 
-def caption_layer(fp, text, cy=None):
-    """Karaoke caption: bold text with thick stroke + soft shadow, bottom third."""
-    cy = cy if cy is not None else STYLE["caption_cy"]
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
-    f, lines = fit_wrap(d, fp, text, STYLE["caption_size"], 50, W - 100, 2, STYLE["caption_weight"])
-    _, htot, _ = block_metrics(d, lines, f, 8); top = cy - htot / 2
-    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    draw_block(ImageDraw.Draw(sh), lines, f, W / 2, top, 8, (0, 0, 0, 200))
-    img = Image.alpha_composite(img, sh.filter(ImageFilter.GaussianBlur(8))); d = ImageDraw.Draw(img)
-    draw_block(d, lines, f, W / 2, top, 8, TEXT, stroke=STYLE["caption_stroke"])
-    return img
+def hard_break(line, n):
+    """Split a line into chunks of <= n characters without breaking kinsoku rules:
+    no chunk starts with a KINSOKU_NO_START char or ends with a KINSOKU_NO_END char."""
+    out = []
+    while len(line) > n:
+        i = n
+        while i > 1 and (line[i] in KINSOKU_NO_START or line[i - 1] in KINSOKU_NO_END):
+            i -= 1
+        if i == 1: i = n                      # nothing legal fits: fall back to a plain cut
+        out.append(line[:i]); line = line[i:]
+    return out + ([line] if line else [])
 
+def caption_lines(c, idx=None):
+    """The caption's lines, or None to let fit_wrap wrap c["text"] at spaces.
+
+    Pre-broken c["lines"] are used as given; with caption_max_chars set, any line
+    over the cap is hard-broken (kinsoku-safe) and a warning names it for QA.
+    """
+    lines = c.get("lines")
+    if lines is None: return None, []
+    n, warnings = STYLE["caption_max_chars"], []
+    if n:
+        fixed = []
+        for l in lines:
+            if len(l) > n:
+                parts = hard_break(l, n)
+                warnings.append(f"line '{l}' is {len(l)} chars (> {n}); hard-broke into {parts}")
+                fixed += parts
+            else:
+                fixed.append(l)
+        lines = fixed
+    if len(lines) > STYLE["caption_max_lines"]:
+        warnings.append(f"{len(lines)} lines (> {STYLE['caption_max_lines']}): {lines}")
+    for w in warnings:
+        print(f"WARN caption {idx}: {w}", file=sys.stderr)
+    return lines, warnings
+
+def caption_layout(fp, text, lines=None, cy=None, idx=None):
+    """Font, lines and block top for a caption. Computed once per caption so a karaoke
+    highlight moving through it never changes size or line breaks.
+    `lines` (from caption_lines) are drawn as given; None wraps `text` at spaces."""
+    cy = cy if cy is not None else STYLE["caption_cy"]
+    d = ImageDraw.Draw(Image.new("RGBA", (W, H)))
+    size, weight = STYLE["caption_size"], STYLE["caption_weight"]
+    minsz = size if STYLE["caption_fixed_size"] else 50
+    if lines is None:
+        f, lines = fit_wrap(d, fp, text, size, minsz, W - 100, STYLE["caption_max_lines"], weight)
+    else:
+        f = fit_fixed(d, fp, lines, size, minsz, W - 100, weight)
+    if STYLE["caption_fixed_size"] and max(line_w(d, l, f) for l in lines) > W - 100:
+        print(f"WARN caption {idx}: a line is wider than {W - 100}px at fixed size {size}: {lines}",
+              file=sys.stderr)
+    _, htot, _ = block_metrics(d, lines, f, 8)
+    return f, lines, cy - htot / 2
+
+def segment_rects(d, layout, segs):
+    """Pixel rects [x0, y0, x1, y1] of (line, a, b) character ranges, matching draw_block."""
+    f, lines, top = layout
+    asc, desc = f.getmetrics(); lh = asc + desc
+    out = []
+    for li, a, b in segs:
+        l = lines[li]; x = W / 2 - line_w(d, l, f) / 2; y = top + li * (lh + 8)
+        out.append([x + d.textlength(l[:a], font=f), y, x + d.textlength(l[:b], font=f), y + lh])
+    return out
+
+def caption_layer(layout, lit=()):
+    """Karaoke caption: bold text with thick stroke + soft shadow, bottom third.
+    `lit` = (line, a, b) character ranges drawn highlighted."""
+    f, lines, top = layout
+    rects = segment_rects(ImageDraw.Draw(Image.new("RGBA", (W, H))), layout, lit)
+    def render(fill):
+        img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        draw_block(ImageDraw.Draw(sh), lines, f, W / 2, top, 8, (0, 0, 0, 200))
+        img = Image.alpha_composite(img, sh.filter(ImageFilter.GaussianBlur(8))); d = ImageDraw.Draw(img)
+        draw_block(d, lines, f, W / 2, top, 8, fill, stroke=STYLE["caption_stroke"])
+        return img
+    if not rects: return render(TEXT)
+    # The same block drawn in the highlight color, kept only inside the lit ranges.
+    # Same draw call, same glyph positions, so the recolored glyphs sit exactly on the white ones.
+    mask = Image.new("L", (W, H), 0); md = ImageDraw.Draw(mask)
+    for x0, y0, x1, y1 in rects:
+        md.rectangle([round(x0), y0 - 20, round(x1) - 1, y1 + 20], fill=255)
+    return Image.composite(render(HL), render(TEXT), mask)
+
+def load_alignment(path):
+    """ElevenLabs character timestamps -> [(char, start, end)]. Takes the full
+    text-to-speech /with-timestamps response (uses "alignment", the original text, over
+    "normalized_alignment") or a bare {characters, character_*_times_seconds} object."""
+    data = json.load(open(path))
+    a = data.get("alignment") or data.get("normalized_alignment") or data
+    return list(zip(a["characters"], a["character_start_times_seconds"],
+                    a["character_end_times_seconds"]))
+
+def trim_absorbed_pauses(align):
+    """TTS alignments sometimes fold a pause into the next character: after
+    「…ありませんか？」 one ElevenLabs take gave 既 1.07 s (median 0.12 s) while the audio
+    stayed silent for the first 0.94 s of it, so 既読の lit a second before it was heard.
+    A character lasting over 4x the median is clamped to start 2 medians before its end."""
+    if len(align) < 5: return align
+    med = sorted(e - s for _, s, e in align)[len(align) // 2]
+    out = []
+    for ch, s, e in align:
+        if e - s > 4 * med:
+            print(f"note: alignment '{ch}' {s:.2f}-{e:.2f}s looks like an absorbed pause; "
+                  f"start moved to {e - 2 * med:.2f}s", file=sys.stderr)
+            s = e - 2 * med
+        out.append((ch, s, e))
+    return out
+
+def timed_char(ch):
+    """Letters, digits and symbols carry timing; spaces and punctuation are skipped when
+    matching captions to the alignment, so a caption may drop the script's 。 or 、."""
+    return unicodedata.category(ch)[0] not in "PZC"
+
+def phrase_segments(lines, phrases):
+    """Map phrases onto the drawn lines: for each phrase, its (line, a, b) character ranges.
+    A phrase split across a line break (e.g. by the caption_max_chars fallback) gets one
+    range per line, lit together."""
+    pos = [(li, k) for li, l in enumerate(lines) for k, ch in enumerate(l) if timed_char(ch)]
+    segs, i = [], 0
+    for p in phrases:
+        n = sum(timed_char(ch) for ch in p); cells = pos[i:i + n]; i += n
+        ranges = {}
+        for li, k in cells:
+            a, b = ranges.get(li, (k, k + 1)); ranges[li] = (min(a, k), max(b, k + 1))
+        segs.append([(li, a, b) for li, (a, b) in sorted(ranges.items())])
+    return segs
+
+def caption_phrases(c, lines, align, cursor, idx=None):
+    """Phrase texts, their (line, a, b) ranges and SOURCE start times for one caption.
+
+    Phrases are c["phrases"] (BudouX 文節 for Japanese), else each line (pre-broken
+    `lines`) or each word (space-wrapped text). The caption's timed characters are found
+    in the alignment in order, starting at `cursor`; each phrase runs from its first
+    character's start time to its last character's end time. Returns (phrases, segs,
+    spans, new_cursor, warnings); spans is [(start, end)], or None when the caption
+    could not be matched (it is then drawn unlit).
+    """
+    warnings = []
+    phrases = c.get("phrases") or (c["lines"] if c.get("lines") else c["text"].split())
+    key = lambda xs: "".join(ch for x in xs for ch in x if timed_char(ch))
+    if key(phrases) != key(lines):
+        warnings.append(f"phrases {phrases} do not spell the caption {lines}; using one phrase per line")
+        phrases = list(lines)
+    segs = phrase_segments(lines, phrases)
+    stream = "".join(ch for ch, _, _ in align)
+    want = key(phrases)
+    hit = stream.find(want, cursor)
+    if hit < 0: hit = stream.find(want)
+    if not want or hit < 0:
+        warnings.append(f"text '{want}' not found in the alignment; caption drawn without highlight")
+        return phrases, segs, None, cursor, warnings
+    spans, k = [], hit
+    for p in phrases:
+        n = sum(timed_char(ch) for ch in p)
+        spans.append((align[k][1], align[k + n - 1][2]) if n else (align[k][1], align[k][1]))
+        k += n
+    return phrases, segs, spans, hit + len(want), warnings
 
 def probe_duration(path):
     out = subprocess.check_output([FFPROBE, "-v", "error", "-show_entries",
@@ -253,9 +415,15 @@ def dump_qa_manifest(spec_path, spec, src, out, dur, new_dur, keep, new_t, capti
     for i, c in enumerate(captions):
         s, e = new_t(c["start"]), new_t(c["end"])
         if e - s > 0.05:
-            events.append({"id": f"caption:{i}", "kind": "caption", "text": c["text"],
-                           "out": {"start": round(s, 3), "end": round(e, 3)},
-                           "src": {"start": c["start"], "end": c["end"]}})
+            ev = {"id": f"caption:{i}", "kind": "caption", "text": c["text"],
+                  "out": {"start": round(s, 3), "end": round(e, 3)},
+                  "src": {"start": c["start"], "end": c["end"]}}
+            if c.get("warnings"): ev["warnings"] = c["warnings"]
+            if c.get("_spans"):
+                ev["phrases"] = [{"text": p, "out": {"start": round(new_t(a), 3), "end": round(new_t(b), 3)},
+                                  "src": {"start": a, "end": b}}
+                                 for p, (a, b) in zip(c["_phrases"], c["_spans"])]
+            events.append(ev)
     for i, c in enumerate(callouts):
         s, e = new_t(c["start"]), new_t(c["end"])
         events.append({"id": f"callout:{i}", "kind": "callout", "text": c["text"],
@@ -299,11 +467,12 @@ def build(spec_path, manifest_only=False):
     base = os.path.dirname(os.path.abspath(spec_path))
     def rel(p): return p if os.path.isabs(p) else os.path.join(base, p)
 
-    global STYLE, ACCENT, TEXT, STROKE, W, H, FPS
+    global STYLE, ACCENT, TEXT, STROKE, HL, W, H, FPS
     STYLE = {**DEFAULT_STYLE, **spec.get("style", {})}
     ACCENT = hex_rgba(STYLE["accent_color"])
     TEXT   = hex_rgba(STYLE["text_color"])
     STROKE = hex_rgba(STYLE["stroke_color"])
+    HL     = hex_rgba(STYLE["caption_highlight_color"] or STYLE["accent_color"])
     W = int(spec.get("width", 1080)); H = int(spec.get("height", 1920))
 
     src = rel(spec["source"]); out = rel(spec["output"])
@@ -317,6 +486,32 @@ def build(spec_path, manifest_only=False):
     FPS = probe_fps(src) if fps_spec == "source" else float(fps_spec)
 
     captions = spec.get("captions", [])
+    for c in captions:                    # pre-broken captions may omit "text"
+        if "text" not in c and "lines" in c: c["text"] = "".join(c["lines"])
+    cap_lines = [caption_lines(c, i) for i, c in enumerate(captions)]
+    for c, (_, warnings) in zip(captions, cap_lines):
+        if warnings: c["warnings"] = warnings
+    # Karaoke highlight: phrase layout + source start times, matched against the alignment.
+    # Pre-broken lines are known here; space-wrapped captions get theirs from the layout below.
+    hl_on = STYLE["caption_highlight"] and bool(captions)
+    align = []
+    if hl_on:
+        if spec.get("alignment"):
+            align = trim_absorbed_pauses([(ch, s, e) for ch, s, e in load_alignment(rel(spec["alignment"]))
+                                          if timed_char(ch)])
+        else:
+            print("WARN caption highlight is on but the spec names no \"alignment\" file; "
+                  "captions drawn without highlight", file=sys.stderr)
+            hl_on = False
+    def match_phrases(all_lines):
+        cursor = 0
+        for i, (c, ls) in enumerate(zip(captions, all_lines)):
+            c["_phrases"], c["_segs"], c["_spans"], cursor, warnings = \
+                caption_phrases(c, ls, align, cursor, i)
+            for w in warnings: print(f"WARN caption {i}: {w}", file=sys.stderr)
+            if warnings: c["warnings"] = c.get("warnings", []) + warnings
+    if hl_on and all(ls is not None for ls, _ in cap_lines):
+        match_phrases([ls for ls, _ in cap_lines])
     callouts = spec.get("callouts", [])
     banner_lines = spec.get("banner") or []
     # A spec with no graphics at all is a plain cut: skip the whole overlay pass.
@@ -333,7 +528,11 @@ def build(spec_path, manifest_only=False):
                                  W - 220, STYLE["banner_weight"])
             banner = rounded_box([l.upper() for l in banner_lines], banner_f,
                                  cy=spec.get("banner_cy", 320))
-        cap_layers = {i: caption_layer(fp, c["text"]) for i, c in enumerate(captions)}
+        cap_layouts = [caption_layout(fp, c["text"], cap_lines[i][0], idx=i)
+                       for i, c in enumerate(captions)]
+        if hl_on and "_segs" not in captions[0]:
+            match_phrases([lo[1] for lo in cap_layouts])
+        cap_layers = {i: caption_layer(lo) for i, lo in enumerate(cap_layouts)}
         callout_layers = []
         for c in callouts:
             f2, lines = fit_wrap(d0, fp, c["text"], c.get("size", STYLE["callout_size"]),
@@ -393,11 +592,24 @@ def build(spec_path, manifest_only=False):
             for s, e, i in cap_win:
                 if s <= tn < e: return i
             return None
+        # Highlight layers are made on demand and kept only for the caption on screen.
+        # A phrase is lit from its first character's start to its last character's end;
+        # between phrases (a pause) the caption is all white.
+        hl_spans = {i: [(new_t(a), new_t(b)) for a, b in c["_spans"]] for i, c in enumerate(captions)
+                    if hl_on and c.get("_spans")}
+        hl_cache = {}
+        def cap_frame(ci, tn):
+            j = next((j for j, (a, b) in enumerate(hl_spans.get(ci, [])) if a <= tn < b), -1)
+            if j < 0: return cap_layers[ci]
+            if (ci, j) not in hl_cache:
+                if any(k[0] != ci for k in hl_cache): hl_cache.clear()
+                hl_cache[(ci, j)] = caption_layer(cap_layouts[ci], captions[ci]["_segs"][j])
+            return hl_cache[(ci, j)]
         for fr_i in range(N):
             tn = fr_i / FPS
             fr = Image.alpha_composite(empty, banner) if banner is not None else empty.copy()
             ci = cap_at(tn)
-            if ci is not None: fr = Image.alpha_composite(fr, cap_layers[ci])
+            if ci is not None: fr = Image.alpha_composite(fr, cap_frame(ci, tn))
             for s, e, layer in cwins:
                 if s <= tn < e: fr = Image.alpha_composite(fr, layer)
             proc.stdin.write(fr.tobytes())

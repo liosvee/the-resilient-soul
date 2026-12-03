@@ -48,12 +48,12 @@ export function runCapture(
     let out = "";
     let err = "";
     let truncated = false;
-    proc.stdout.on("data", (d) => {
+    proc.stdout.on("data", (d: Buffer) => {
       const text = d.toString();
       if (out.length + text.length > cap) truncated = true;
       if (out.length < cap) out += text;
     });
-    proc.stderr.on("data", (d) => {
+    proc.stderr.on("data", (d: Buffer) => {
       const text = d.toString();
       if (err.length + text.length > cap) truncated = true;
       if (err.length < cap) err += text;

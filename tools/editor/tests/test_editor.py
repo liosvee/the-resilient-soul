@@ -1,6 +1,5 @@
 """Offline behavior tests. Media cases generate their own tiny ffmpeg fixture."""
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -201,7 +200,7 @@ class ProjectTests(unittest.TestCase):
                         project.recover(self.dir, "ingest", "Confirmed old attempt stopped")
                         project.configure(self.dir, "ingest", [sys.executable, "-c", "pass"], ["receipt.txt"])
                         project.run_next(self.dir)
-                        return subprocess.CompletedProcess(args[0], old_returncode)
+                        return subprocess.CompletedProcess(args[0], old_returncode)  # noqa: B023 - called within this iteration
                     (self.dir / "receipt.txt").write_text("new attempt output")
                     return subprocess.CompletedProcess(args[0], 0)
                 with patch.object(project.subprocess, "run", side_effect=simulated_process):
@@ -302,7 +301,7 @@ class CatalogTests(unittest.TestCase):
             cls.ffmpeg = binary("FFMPEG")
             binary("FFPROBE")
         except ValueError as exc:
-            raise unittest.SkipTest(str(exc))
+            raise unittest.SkipTest(str(exc)) from exc
         cls.media = tempfile.TemporaryDirectory(prefix="catalog-media-")
         cls.source = Path(cls.media.name) / "shot.mov"
         command([cls.ffmpeg, "-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=96x96:rate=30:duration=2",

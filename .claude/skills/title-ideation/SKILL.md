@@ -5,7 +5,8 @@ description: >
   LEAST 3 distinct, keyword-led YouTube titles for The Resilient Soul, score them with vidIQ,
   and let the user choose one before any script is written. Use after niche-keyword-research,
   and for "give me title ideas", "which title should I use", "score these titles",
-  "rewrite my title". Not for keyword discovery (niche-keyword-research) or thumbnails.
+  "rewrite my title". Each candidate is paired with thumbnail text and linted with
+  `yt-package`. Not for keyword discovery (niche-keyword-research) or the thumbnail image.
 ---
 
 # title-ideation — three or more titles, one choice, then write
@@ -33,12 +34,16 @@ Rules (enforced by the checker):
 - No two titles ≥ 75 % alike. Not mostly CAPS — one emphasised word at most.
 - Use the blueprint's title **pattern**, never its wording (`blueprint.py check --title`).
 - Promise only what the script will deliver; no fake quotes, no invented studies.
+- Give every candidate `thumb` text: ≤ 3 words (5 is the channel's hard ceiling) carrying the
+  emotion, never a word from the title. Keep the keyword inside the first 40 characters so a
+  mobile feed still shows it.
 
 ```json
 {
   "primary_keyword": "stoic teachings",
   "titles": [
-    {"title": "…", "keyword": "stoic teachings", "angle": "promise/list", "vidiq_score": null},
+    {"title": "…", "keyword": "stoic teachings", "angle": "promise/list", "thumb": "…",
+     "lint_score": null, "vidiq_score": null},
     …
   ],
   "chosen": null
@@ -62,15 +67,27 @@ python3 .claude/skills/viral-blueprint/scripts/blueprint.py check <project>/vira
 ERROR blocks (fewer than 3 titles, missing keyword, near-duplicates, > 100 chars). Warnings are
 for judgment.
 
+Then lint each title + thumbnail pairing with **`yt-package`** (offline, no credits) and record
+`lint_score`:
+
+```bash
+python3 .claude/skills/yt-package/scripts/title.py --title "<title>" --thumb "<thumb>" --json
+```
+
+Fix every `duplicate` (thumbnail repeats a title word), `front-load` and `vague` issue and
+re-check. `mobile` is fine only if the keyword survives the cut; `no-number` is fine when a named
+Stoic carries the specificity.
+
 ## 4 · The user chooses
 
-Present **at least 3** titles as a numbered list: title · keyword · chars · vidIQ score · one
-line on the angle, with your recommendation first. Use AskUserQuestion when available. Do not
+Present **at least 3** titles as a numbered list: title · thumbnail text · keyword · chars ·
+lint score · vidIQ score · one line on the angle, with your recommendation first. Use AskUserQuestion when available. Do not
 proceed to the script until a title is chosen. Then:
 
 ```bash
 python3 tools/soul/soul.py titles choose <project>/titles.json --pick <N>
 ```
 
-This stamps `chosen` and writes the title into `upload.json`. If the user edits the wording,
+This stamps `chosen` and writes the title into `upload.json`. The chosen `thumb` becomes the
+text in `narration-script`'s `thumbnail-plan.md`. If the user edits the wording,
 update the candidate in `titles.json`, re-check, then choose.

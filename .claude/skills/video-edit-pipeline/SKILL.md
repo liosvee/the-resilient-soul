@@ -293,6 +293,7 @@ draft opens before telling the user it is ready.
 | Need | Skill |
 |---|---|
 | Research the niche's most-viewed videos and use their script/title/metadata as a blueprint for an improved original | viral-blueprint |
+| Rank a niche's videos by how far each beat its own channel's median; name the title formula | yt-viral |
 | Reverse-engineer a reference reel | reel-style-clone |
 | The main build (crops, storyboard, cards, captions) | branded-ad-edit |
 | SFX kit + music bed + mix levels | sound-design |

@@ -31,7 +31,7 @@ def _PUSH_REMOVED(seg, r, dur):
     if not p or dur <= 0:
         return f"crop={w}:{h}:{x}:{y},"
     # scale goes 1.0 -> 1+p across the shot; crop shrinks by the same factor about the centre
-    k = f"(1+{p}*min(1\,t/{dur:.3f}))"
+    k = f"(1+{p}*min(1\\,t/{dur:.3f}))"
     return (f"crop=w='{w}/{k}':h='{h}/{k}':"
             f"x='{x}+({w}-{w}/{k})/2':y='{y}+({h}-{h}/{k})/2',")
 

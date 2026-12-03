@@ -276,14 +276,14 @@ def main():
         lst = os.path.join(tmp, f"list-{idx:02d}.txt")
         with open(lst, "w") as fh:
             # concat-list quoting: a ' inside a single-quoted path is written '\''
-            fh.write("file '%s'\n" % hook_v.replace("'", "'\\''"))
+            fh.write("file '{}'\n".format(hook_v.replace("'", "'\\''")))
             # Pin the offset to the hook's exact video length rather than trusting its
             # container duration: mp4 muxers sometimes write a track duration derived from a
             # millisecond-rounded seconds value, which starts the body a fraction of a frame
             # early. NB this directive is only trustworthy once both files share a timebase;
             # with a mismatch it compounds the offset instead of setting it.
             fh.write(f"duration {hf / fps:.6f}\n")
-            fh.write("file '%s'\n" % body_v.replace("'", "'\\''"))
+            fh.write("file '{}'\n".format(body_v.replace("'", "'\\''")))
         vonly = os.path.join(tmp, f"v-{idx:02d}.mp4")
         subprocess.run([FF, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst,
                         "-map", "0:v:0", "-c:v", "copy", "-an",

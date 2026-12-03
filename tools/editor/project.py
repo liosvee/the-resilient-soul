@@ -1,5 +1,4 @@
 """Durable project receipts and explicit, resumable stage execution."""
-import json
 from pathlib import Path
 import re
 import subprocess

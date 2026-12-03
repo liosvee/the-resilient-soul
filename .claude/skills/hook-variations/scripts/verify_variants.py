@@ -149,7 +149,7 @@ def check(job):
     else:
         r.append(("AVFoundation decodes the whole timeline"
                   + ("" if okav else " -> " + avout.replace(chr(10), " | ")), okav))
-    r.append((f"avcC matches the body", param_sets(out) == param_sets(BODY)))
+    r.append(("avcC matches the body", param_sets(out) == param_sets(BODY)))
 
     nbad_b = sum(1 for a, b in zip(oh[hf:], bh) if a != b)
     r.append((f"body half pixel-identical ({bf} frames, {nbad_b} differ)", nbad_b == 0))
