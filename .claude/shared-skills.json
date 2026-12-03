@@ -1,6 +1,6 @@
 {
  "source": "private shared-skills repo",
- "commit": "463d7fe",
+ "commit": "ba7ebe6",
  "components": [
   "viral-blueprint-core",
   "hook-scorer",
@@ -197,7 +197,6 @@
   "tools/video-qa/package-lock.json": "761fc40da33ae16a01117b9616aa77ce09ef62d0d12d7e4e38c9fdc8f590f22d",
   "tools/video-qa/package.json": "7de1bfa01cbd64d235f04afd7ca8dba903ef927e8835f088172ef55d80e38f3a",
   "tools/video-qa/schemas/storyboard.schema.json": "f77bb81b97e9ddee0fb66ccbc36178d014bb8650e4113448961290d2d668fed4",
-  "tools/video-qa/src/__tests__/fixtures/gen/.done": "acf5432b243e1368e4a14894616ebec15b9fb135fcdc8e7c9b22a4c77377c091",
   "tools/video-qa/src/__tests__/layer-frames.test.ts": "6a53af931c233581d45482a14862cad7990eb994e45fa2b4afd809e2d27c6166",
   "tools/video-qa/src/__tests__/make-fixtures.ts": "418ac126743e3b584f4e589754ce5346bb102646ba594d7f37cd2db7e0fbdc15",
   "tools/video-qa/src/__tests__/regressions.test.ts": "73cdfa67a852f61047019db4759c76e089846e668f7fe087d04d9f199860c1e0",
