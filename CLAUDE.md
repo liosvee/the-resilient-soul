@@ -10,6 +10,8 @@ narrated long-form, 8–12 min, 16:9). Public channel facts and production defau
 Any request to make, plan or resume a channel video goes through the
 **`resilient-soul-pipeline`** skill. Its order is fixed:
 
+0. `yt-followup` — if one of the channel's last 3 uploads broke out (≥ 3× its median), the next
+   uploads follow it up: its topic becomes the primary keyword and its angle is kept.
 1. `niche-keyword-research` — vidIQ keyword research → ranked shortlist; agree a primary keyword.
 2. `viral-blueprint` + the learning workflow (below) for that keyword.
 3. `title-ideation` — **at least 3** keyword-led, vidIQ-scored titles; **the user chooses**
@@ -43,7 +45,7 @@ estimate before collecting. A blueprint is structure, never copied words.
 ## Shared skills
 
 Files listed in `.claude/shared-skills.json` (viral-blueprint's `blueprint.py` and `scripts/vendor/`,
-`yt-package`, `yt-viral`, their tests, the `evolution/` learning workflow (not its `config.json`), the shared editing skills (branded-ad-edit,
+`yt-package`, `yt-viral`, `yt-followup`, their tests, the `evolution/` learning workflow (not its `config.json`), the shared editing skills (branded-ad-edit,
 video-review-canvas, sound-design, hook-splitter, reel-recut, video-qa and others), `tools/editor`,
 `tools/video-qa`, `scrub-check.sh` and `serve-review.py`) are synced from the owner's private shared-skills repo.
 Do not edit them here — `scripts/tests/test_shared_skills.py` fails if you do. Make the fix in the
