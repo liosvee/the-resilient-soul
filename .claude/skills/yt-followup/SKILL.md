@@ -83,6 +83,12 @@ For the user's next upload (and up to two after it while the topic stays fresh),
 
 Save the brief as `<project>/viral/followup-brief.md` next to `viral/followup.json`.
 
+## Where results go
+
+Everything this skill writes goes into the **channel's** project folder (`<project>/viral/`,
+under the projects directory named in that channel repo's MASTER_CONTEXT.md) — the channel the
+keyword is for. Never write it into the shared-skills repo, which holds the skillset only.
+
 ## Limits
 
 - A channel needs 8+ uploads for a median; very new uploads have not settled — prefer breakouts at

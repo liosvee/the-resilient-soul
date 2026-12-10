@@ -77,6 +77,12 @@ Save the pairings and scores to `<project>/packaging/pairings.json`:
   of the pipeline) runs this lint before the user chooses and again on the final upload title.
 - Repackaging a live video: lint the current pairing first so the fix targets the actual issue.
 
+## Where results go
+
+Everything this skill writes goes into the **channel's** project folder (`<project>/viral/`,
+under the projects directory named in that channel repo's MASTER_CONTEXT.md) — the channel the
+keyword is for. Never write it into the shared-skills repo, which holds the skillset only.
+
 ## Limits
 
 - English only: word lists and character limits assume Latin script. Do not gate Japanese or

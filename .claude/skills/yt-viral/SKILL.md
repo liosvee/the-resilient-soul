@@ -108,6 +108,12 @@ The same collection also feeds **yt-followup**: if a channel in the niche broke 
 3 uploads, a follow-up on that topic and angle is usually the strongest next video — run it
 before ranking the wider niche.
 
+## Where results go
+
+Everything this skill writes goes into the **channel's** project folder (`<project>/viral/`,
+under the projects directory named in that channel repo's MASTER_CONTEXT.md) — the channel the
+keyword is for. Never write it into the shared-skills repo, which holds the skillset only.
+
 ## Limits
 
 - The ranking is only as good as the sample: a channel's last 30 uploads, at today's views.

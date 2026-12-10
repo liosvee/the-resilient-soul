@@ -53,6 +53,10 @@ Do not edit them here — `scripts/tests/test_shared_skills.py` fails if you do.
 shared-skills repo, push it, then run its `sync.py` on this repo and commit. Channel-specific files
 (viral-blueprint/SKILL.md, title / packaging skills) stay in this repo and are edited here.
 
+Results for this channel — keywords, `viral/` research, title candidates, briefs, packaging and
+learning notes — stay in this repo and its project folder. Never write them into the shared-skills
+repo; it holds the skillset only.
+
 ## First session on a new machine
 
 0. Run `bash scripts/check-setup.sh`. Any FAIL: walk **SETUP.md** with the user before
