@@ -7,7 +7,11 @@ Reads, per file, either a saved vidIQ response (vidiq_channel_videos / vidiq_out
 vidiq_get_videos_by_ids — parsed with viral-blueprint's blueprint.py) or a yt-dlp dump
 (`yt-dlp --flat-playlist -J <channel>/videos`). Writes one row per video:
 
-    [{"channel": "...", "title": "...", "views": 412000, "url": "...", "duration": 613}]
+    [{"channel": "...", "title": "...", "views": 412000, "url": "...", "duration": 613,
+      "published": "2026-11-02T15:00:00Z", "order": 0}]
+
+`published` is the upload time when the source gives one (else null); `order` is the position in
+the source listing (0 = first listed; channel listings are newest first).
 
 The channel comes from the record, else the yt-dlp header, else the file name — so save one
 file per channel (viral/channels/<handle>.json). Duplicates across files are merged by video ID.
@@ -15,6 +19,7 @@ file per channel (viral/channels/<handle>.json). Duplicates across files are mer
 count are dropped and counted.
 """
 import argparse, importlib.util, json, sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -31,14 +36,25 @@ def from_ytdlp(data, fallback):
         if not isinstance(e, dict) or not e.get("id"):
             continue
         yield e["id"], {"title": e.get("title"), "channel": e.get("channel") or ch,
-                        "views": bp.number(e.get("view_count")), "duration": bp.seconds(e.get("duration"))}
+                        "views": bp.number(e.get("view_count")), "duration": bp.seconds(e.get("duration")),
+                        "published": ytdlp_date(e)}
+
+
+def ytdlp_date(e):
+    if e.get("timestamp"):
+        try:
+            return datetime.fromtimestamp(float(e["timestamp"]), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        except (TypeError, ValueError, OverflowError):
+            return None
+    d = str(e.get("upload_date") or "")
+    return f"{d[:4]}-{d[4:6]}-{d[6:8]}T00:00:00Z" if len(d) == 8 and d.isdigit() else None
 
 
 def from_vidiq(data, fallback):
     for vid, raw, src in bp.walk_videos(data, fallback):
         r = bp.normalize(vid, raw, src)
         yield vid, {"title": r["title"], "channel": r["channelTitle"] or r["channelId"] or fallback,
-                    "views": r["viewCount"], "duration": r["durationSeconds"]}
+                    "views": r["viewCount"], "duration": r["durationSeconds"], "published": r["publishedAt"]}
 
 
 def main(argv=None):
@@ -47,7 +63,7 @@ def main(argv=None):
     ap.add_argument("--format", choices=["long", "short", "any"], default="any")
     ap.add_argument("-o", "--out")
     a = ap.parse_args(argv)
-    rows, no_views, wrong_format = {}, 0, 0
+    rows, no_views, wrong_format, order = {}, 0, 0, -1
     for f in a.files:
         data = bp.load_json(f)
         stem = Path(f).stem
@@ -60,8 +76,11 @@ def main(argv=None):
             if d is not None and ((a.format == "long" and d <= SHORT_MAX) or (a.format == "short" and d > SHORT_MAX)):
                 wrong_format += 1
                 continue
+            if vid not in rows:
+                order += 1
             rows[vid] = {"channel": r["channel"], "title": r["title"] or "", "views": int(r["views"]),
-                         "url": f"https://www.youtube.com/watch?v={vid}", "duration": d}
+                         "url": f"https://www.youtube.com/watch?v={vid}", "duration": d,
+                         "published": r.get("published"), "order": order}
     out = list(rows.values())
     per = {}
     for r in out:

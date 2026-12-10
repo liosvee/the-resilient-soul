@@ -10,10 +10,12 @@ ROOT = Path(__file__).resolve().parents[2]
 VENDOR = ROOT / ".claude/skills/viral-blueprint/scripts/vendor"
 YTPKG = ROOT / ".claude/skills/yt-package/scripts"
 YTVIRAL = ROOT / ".claude/skills/yt-viral/scripts"
+YTFOLLOW = ROOT / ".claude/skills/yt-followup/scripts"
 
 
 def run(script, *args):
-    base = YTPKG if script == "title.py" else YTVIRAL if script in ("swipe.py", "collect.py") else VENDOR
+    base = (YTPKG if script == "title.py" else YTVIRAL if script in ("swipe.py", "collect.py", "formats.py")
+            else YTFOLLOW if script == "followup.py" else VENDOR)
     res = subprocess.run([sys.executable, str(base / script), *args],
                          capture_output=True, text=True, timeout=30)
     return res.returncode, res.stdout
@@ -93,6 +95,62 @@ class YtViralTest(unittest.TestCase):
         self.assertEqual(res[0]["channel"], "Small")
         self.assertGreater(res[0]["multiple"], 10)
         self.assertEqual(res[0]["formula"], "The Statistic")
+
+
+
+class FormatsTest(unittest.TestCase):
+    def test_working_vs_saturated_format(self):
+        rows = []
+        for c, med in enumerate([2000, 5000, 9000, 3000, 4000, 12000, 6000, 2500]):
+            for i in range(12):
+                title, views = f"Plain topic {c}-{i}", med + (i % 3 - 1) * med // 10
+                if i % 4 == 0:
+                    title = f"The Anxiety Problem part {i}"
+                if c < 2 and i in (1, 5, 9):
+                    title, views = f"Stoicism Explained Like You're {5 + i}", med * 6
+                rows.append({"channel": f"ch{c}", "title": title, "views": views, "url": "", "duration": 600})
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "c.json"; f.write_text(json.dumps(rows))
+            code, out = run("formats.py", str(f), "--json", "--pattern", r"explained like you'?re \d+",
+                            "--pattern", r"^the .+ problem", "--my-median", "4000")
+        self.assertEqual(code, 0)
+        res = {r["format"]: r for r in json.loads(out)["tested_patterns"]}
+        self.assertEqual(res[r"explained like you'?re \d+"]["verdict"], "working")
+        self.assertEqual(res[r"^the .+ problem"]["verdict"], "saturated")
+        self.assertTrue(all(c["peer"] is not None for c in json.loads(out)["channel_medians"]))
+
+
+class FollowupTest(unittest.TestCase):
+    def own(self, views):
+        vids = [{"videoId": f"O{i:010d}", "title": f"Stoic topic number {i}", "channelTitle": "Me",
+                 "viewCount": v, "duration": "PT9M", "publishedAt": f"2026-11-{28 - i * 2:02d}T10:00:00Z"}
+                for i, v in enumerate(views)]
+        vids[2]["title"] = "Why Marcus Aurelius Never Got Angry"
+        tmp = tempfile.mkdtemp()
+        (Path(tmp) / "me.json").write_text(json.dumps({"videos": vids}))
+        out = Path(tmp) / "own.json"
+        code, _ = run("collect.py", str(Path(tmp) / "me.json"), "-o", str(out))
+        self.assertEqual(code, 0)
+        self.assertTrue(json.loads(out.read_text())[0]["published"])
+        return out
+
+    def test_recent_outlier_turns_on_follow_up_mode(self):
+        f = self.own([3100, 2900, 48000, 2500, 2700, 3300, 2600, 2800, 3000, 2400, 2950, 3050])
+        code, out = run("followup.py", str(f), "--json")
+        self.assertEqual(code, 0)
+        res = json.loads(out)
+        self.assertTrue(res["follow_up_mode"])
+        self.assertEqual(res["outlier"]["title"], "Why Marcus Aurelius Never Got Angry")
+        self.assertEqual(len(res["last_8_before"]), 8)
+        self.assertEqual(len(res["uploads_since"]), 2)
+
+    def test_no_outlier_says_so(self):
+        f = self.own([3000] * 12)
+        code, out = run("followup.py", str(f), "--json")
+        self.assertEqual(code, 0)
+        res = json.loads(out)
+        self.assertIsNone(res["outlier"])
+        self.assertFalse(res["follow_up_mode"])
 
 
 if __name__ == "__main__":

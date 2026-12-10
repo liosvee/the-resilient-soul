@@ -57,3 +57,12 @@ title scoring inside a real run.
   It carries lint-only cleanups (f-strings, types, eslint via `npm run lint`) and two off-by-default
   features: CJK caption line-breaking in reel-recut and an optional video-qa **frames** layer.
 - Cost: the frames layer calls the paid TypeSafe API only when `TYPESAFE_API_KEY` is set; otherwise skipped.
+
+## 2026-12-09 — follow-ups after an outlier; title-format saturation
+
+- New shared skill `yt-followup`: if one of the channel's last 3 uploads is ≥ 3× its median, the next
+  uploads follow it up (same topic and angle; keep two of topic / title format / thumbnail, change one).
+  viral-blueprint now runs it as step 0, before any niche search.
+- yt-viral `formats.py`: lift and working / saturated verdict per title format; at least three peer
+  channels (0.3×–3× the channel's median) among those collected. Source figures are one vendor's
+  cross-channel data, treated as indicative.

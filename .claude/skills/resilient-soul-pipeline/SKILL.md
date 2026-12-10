@@ -14,6 +14,8 @@ description: >
 
 ```
 [0] init / resume ─ soul.py status <p>
+[0b] yt-followup ─ own last ~30 uploads: did one break out (≥ 3× median, last 3)?
+        FOLLOW-UP MODE → its topic sets the primary keyword; keep its angle
 [1] niche-keyword-research ─ vidIQ: what the niche searches → research/keywords.json
 [2] viral-blueprint + learning ─ vidIQ outliers for the primary keyword → viral/*,
         evolution begin → refresh → sync → brief.md

@@ -46,6 +46,28 @@ voice and verified quotes, tighter pacing, better-targeted keywords.
   for the `yt-viral` ranking (0 with yt-dlp). Tell the user
   the estimate before collecting, and check `vidiq_balance` first. Never auto-retry a charged call.
 
+## 0 · Check your own channel first (yt-followup)
+
+Before searching the niche, collect the channel's own last ~30 uploads (one file in
+`viral/own/`; `vidiq_user_videos`, `vidiq_channel_videos popular=false` at 5 credits, or free
+`yt-dlp --flat-playlist -J`) and run **yt-followup**:
+
+```bash
+python3 .claude/skills/yt-viral/scripts/collect.py viral/own/*.json -o viral/own/collected.json
+python3 .claude/skills/yt-followup/scripts/followup.py viral/own/collected.json --json > viral/followup.json
+```
+
+- **FOLLOW-UP MODE** (one of the last 3 uploads is ≥ 3× the channel median): the outlier itself is
+  the blueprint. Skip the niche search (steps 1–2, saving their credits), dissect the outlier in
+  step 3, and write the next upload as a follow-up: same topic and **same angle**, keeping two of
+  (topic, title format, thumbnail style) and changing one. Tell the user before skipping.
+- An older outlier: offer a follow-up next to niche research; the user picks.
+- No outlier: continue with step 1.
+
+Uploads right after an outlier are far likelier to break out than uploads with none nearby (one
+vendor's cross-channel data: ~20% vs ~1% — indicative). New channels with fewer than 8 uploads
+skip this step.
+
 ## 1 · Search the niche for viral videos
 
 Long-form (any supported language) — outliers find videos beating their own channel's average:
@@ -97,6 +119,11 @@ python3 .claude/skills/yt-viral/scripts/swipe.py viral/collected.json --min 2.0 
 Show the user both lists. Prefer a pick with a high multiple (≥ 2×) **and** high views; a high
 multiple on a small channel is the best evidence for an idea, high views at ~1× is just channel
 size. Note the formula the outliers share — it feeds the hook (step 4) and title (step 6).
+Then check the title formats with `formats.py` (same `collected.json`, `--my-median <channel
+median>`): prefer a format marked **working** that few channels use; avoid one marked
+**saturated** (widely copied, no better than random), even if the pick used it. Rank peer
+channels (median within 0.3×–3× of the user's) first — at least three of the channels you
+collect should be the user's size.
 Include the channel-collection credits in the run's estimate; reuse saved files on resume.
 
 ## 3 · Check the script
