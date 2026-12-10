@@ -46,27 +46,28 @@ voice and verified quotes, tighter pacing, better-targeted keywords.
   for the `yt-viral` ranking (0 with yt-dlp). Tell the user
   the estimate before collecting, and check `vidiq_balance` first. Never auto-retry a charged call.
 
-## 0 · Check your own channel first (yt-followup)
+## 0 · Fresh breakouts in the niche first (yt-followup)
 
-Before searching the niche, collect the channel's own last ~30 uploads (one file in
-`viral/own/`; `vidiq_user_videos`, `vidiq_channel_videos popular=false` at 5 credits, or free
-`yt-dlp --flat-playlist -J`) and run **yt-followup**:
+Before the wider search, collect 5–8 niche channels' recent uploads — **other channels, never the
+user's own**; at least three about the user's size — one file per channel in `viral/channels/`
+(`vidiq_channel_videos popular=false` at 5 credits per channel, or free `yt-dlp --flat-playlist
+-J`). The same files feed the yt-viral ranking in step 2, so collect them once. Then:
 
 ```bash
-python3 .claude/skills/yt-viral/scripts/collect.py viral/own/*.json -o viral/own/collected.json
-python3 .claude/skills/yt-followup/scripts/followup.py viral/own/collected.json --json > viral/followup.json
+python3 .claude/skills/yt-viral/scripts/collect.py viral/channels/*.json --format <long|short> -o viral/collected.json
+python3 .claude/skills/yt-followup/scripts/followup.py viral/collected.json --json > viral/followup.json
 ```
 
-- **FOLLOW-UP MODE** (one of the last 3 uploads is ≥ 3× the channel median): the outlier itself is
-  the blueprint. Skip the niche search (steps 1–2, saving their credits), dissect the outlier in
-  step 3, and write the next upload as a follow-up: same topic and **same angle**, keeping two of
-  (topic, title format, thumbnail style) and changing one. Tell the user before skipping.
-- An older outlier: offer a follow-up next to niche research; the user picks.
-- No outlier: continue with step 1.
+- **FRESH BREAKOUT** (a video among a channel's last 3 uploads at ≥ 3× that channel's median):
+  that breakout is the blueprint. Skip the wider niche search (step 1, saving its credits),
+  dissect it in step 3, and write the next upload as a follow-up: same topic and **same angle**,
+  keeping two of (topic, title format, thumbnail style), changing one, and adding what the
+  breakout left out. Tell the user before skipping.
+- Older outliers only: continue with step 1 and weigh them in step 2.
+- No outlier anywhere: continue with step 1.
 
-Uploads right after an outlier are far likelier to break out than uploads with none nearby (one
-vendor's cross-channel data: ~20% vs ~1% — indicative). New channels with fewer than 8 uploads
-skip this step.
+Uploads right after an outlier break out far more often than others (one vendor's cross-channel
+data: ~20% vs ~1% — indicative, measured on the channel that had the outlier).
 
 ## 1 · Search the niche for viral videos
 

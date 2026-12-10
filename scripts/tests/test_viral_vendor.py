@@ -121,37 +121,45 @@ class FormatsTest(unittest.TestCase):
 
 
 class FollowupTest(unittest.TestCase):
-    def own(self, views):
-        vids = [{"videoId": f"O{i:010d}", "title": f"Stoic topic number {i}", "channelTitle": "Me",
-                 "viewCount": v, "duration": "PT9M", "publishedAt": f"2026-11-{28 - i * 2:02d}T10:00:00Z"}
-                for i, v in enumerate(views)]
+    def niche(self, a_views, b_views):
+        vids = []
+        for ch, views in (("Peer A", a_views), ("Peer B", b_views)):
+            for i, v in enumerate(views):
+                vids.append({"videoId": f"{ch[-1]}{i:010d}", "title": f"{ch} stoic topic number {i}",
+                             "channelTitle": ch, "viewCount": v, "duration": "PT9M",
+                             "publishedAt": f"2026-11-{28 - i * 2:02d}T10:00:00Z"})
         vids[2]["title"] = "Why Marcus Aurelius Never Got Angry"
         tmp = tempfile.mkdtemp()
-        (Path(tmp) / "me.json").write_text(json.dumps({"videos": vids}))
-        out = Path(tmp) / "own.json"
-        code, _ = run("collect.py", str(Path(tmp) / "me.json"), "-o", str(out))
+        (Path(tmp) / "niche.json").write_text(json.dumps({"videos": vids}))
+        out = Path(tmp) / "collected.json"
+        code, _ = run("collect.py", str(Path(tmp) / "niche.json"), "-o", str(out))
         self.assertEqual(code, 0)
         self.assertTrue(json.loads(out.read_text())[0]["published"])
         return out
 
-    def test_recent_outlier_turns_on_follow_up_mode(self):
-        f = self.own([3100, 2900, 48000, 2500, 2700, 3300, 2600, 2800, 3000, 2400, 2950, 3050])
+    def test_fresh_breakout_on_a_niche_channel_ranks_first(self):
+        older = [3000, 3000, 3000, 3000, 3000, 20000, 3000, 3000, 3000, 3000]  # Peer B: 5 uploads ago
+        f = self.niche([3100, 2900, 48000, 2500, 2700, 3300, 2600, 2800, 3000, 2400, 2950, 3050], older)
         code, out = run("followup.py", str(f), "--json")
         self.assertEqual(code, 0)
         res = json.loads(out)
-        self.assertTrue(res["follow_up_mode"])
-        self.assertEqual(res["outlier"]["title"], "Why Marcus Aurelius Never Got Angry")
-        self.assertEqual(len(res["last_8_before"]), 8)
-        self.assertEqual(len(res["uploads_since"]), 2)
+        self.assertEqual(res["channels_checked"], 2)
+        self.assertEqual(res["fresh_count"], 1)
+        top = res["breakouts"][0]
+        self.assertEqual((top["channel"], top["fresh"]), ("Peer A", True))
+        self.assertEqual(top["outlier"]["title"], "Why Marcus Aurelius Never Got Angry")
+        self.assertEqual(len(top["last_8_before"]), 8)
+        self.assertEqual(len(top["uploads_since"]), 2)
+        self.assertFalse(res["breakouts"][1]["fresh"])
+        self.assertIn("FRESH BREAKOUT", res["advice"])
 
-    def test_no_outlier_says_so(self):
-        f = self.own([3000] * 12)
+    def test_no_breakout_anywhere_says_so(self):
+        f = self.niche([3000] * 12, [5000] * 9)
         code, out = run("followup.py", str(f), "--json")
         self.assertEqual(code, 0)
         res = json.loads(out)
-        self.assertIsNone(res["outlier"])
-        self.assertFalse(res["follow_up_mode"])
-
+        self.assertEqual(res["breakouts"], [])
+        self.assertIn("No recent outlier", res["advice"])
 
 if __name__ == "__main__":
     unittest.main()
