@@ -10,8 +10,9 @@ narrated long-form, 8–12 min, 16:9). Public channel facts and production defau
 Any request to make, plan or resume a channel video goes through the
 **`resilient-soul-pipeline`** skill. Its order is fixed:
 
-0. `yt-followup` — if one of the channel's last 3 uploads broke out (≥ 3× its median), the next
-   uploads follow it up: its topic becomes the primary keyword and its angle is kept.
+0. `yt-followup` — if another channel in the niche just broke out (one of its last 3 uploads at
+   ≥ 3× its median), the next upload follows it up: that topic becomes the primary keyword and its
+   angle is kept. The channel's own uploads are not checked.
 1. `niche-keyword-research` — vidIQ keyword research → ranked shortlist; agree a primary keyword.
 2. `viral-blueprint` + the learning workflow (below) for that keyword.
 3. `title-ideation` — **at least 3** keyword-led, vidIQ-scored titles; **the user chooses**

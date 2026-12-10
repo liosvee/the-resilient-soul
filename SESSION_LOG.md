@@ -66,3 +66,9 @@ title scoring inside a real run.
 - yt-viral `formats.py`: lift and working / saturated verdict per title format; at least three peer
   channels (0.3×–3× the channel's median) among those collected. Source figures are one vendor's
   cross-channel data, treated as indicative.
+
+## 2026-12-09 — yt-followup checks niche channels, not this channel
+
+- Step 0 of viral-blueprint now looks for FRESH breakouts on other channels in the niche (a video among a
+  channel's last 3 uploads at ≥ 3× that channel's median) using the same `viral/channels/` collection as
+  yt-viral; the channel's own uploads are no longer checked.
