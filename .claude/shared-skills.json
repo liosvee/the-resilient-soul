@@ -1,6 +1,6 @@
 {
  "source": "private shared-skills repo",
- "commit": "c6f2119",
+ "commit": "669f51b",
  "components": [
   "viral-blueprint-core",
   "hook-scorer",
@@ -164,7 +164,7 @@
   ".claude/skills/viral-blueprint/scripts/vendor/hooks.json": "76c47b4ad410a8856c9d27aa489d7c447b3ebe30a9024f03e2d59fefe267f5cb",
   ".claude/skills/viral-blueprint/scripts/vendor/hookscore.py": "8205dca03de1d5d8e25614e7c0d8d40fd756a99b838320462195b342d5eb0545",
   ".claude/skills/yt-followup/SKILL.md": "46849c8bd483ca474c512fc498c835d79f5ae9e610cac42997b3c8f18f2f664e",
-  ".claude/skills/yt-followup/scripts/followup.py": "4fc4b921bc1ebb31528ca6f3eb32aafb2bf39e2aa5aed9d5137c97fc21ca92fe",
+  ".claude/skills/yt-followup/scripts/followup.py": "de5df6d5e90ee79119c0d6c3c5b66596751d90893590aab5c5cb68dfe1da47d1",
   ".claude/skills/yt-package/LICENSE-youtube-agent-skill": "857c8d5276809c8196b3cd7cb3300324768bfc562b2b6281b06d6865058e186c",
   ".claude/skills/yt-package/SKILL.md": "572175059bc67427ba89c9c3ef8ffb273664ac3be9586e433817762bb379709f",
   ".claude/skills/yt-package/scripts/title.py": "e5f2ba4e205cc5d4bca9c8c0dd92890ea964158ee8266759e2c75c3958cef723",

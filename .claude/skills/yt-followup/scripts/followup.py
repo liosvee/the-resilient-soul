@@ -128,7 +128,7 @@ def main(argv=None):
     print(f"  {res['advice']}")
     if res["outlier"]:
         d = res["difference"]
-        print(f"\n  outlier vs the 8 uploads before it")
+        print("\n  outlier vs the 8 uploads before it")
         print(f"    title formula   {d['formula']['outlier']}  (same in {d['formula']['same_in_last_8']}/8)")
         print(f"    number in title {d['number_in_title']['outlier']}  (same in {d['number_in_title']['same_in_last_8']}/8)")
         print(f"    title length    {d['title_chars']['outlier']} chars vs {d['title_chars']['last_8_median']} median")
